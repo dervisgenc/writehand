@@ -342,6 +342,7 @@ export function createActionController(deps: ActionControllerDependencies): Acti
             instruction: state.form.instruction,
             targetLanguage: state.form.targetLanguage,
             tone: state.form.tone,
+            toneChosen: state.form.toneChosen,
             context: capabilities.usesContext ? state.context : null,
             target: effectiveApplyTarget(state),
           },

@@ -47,6 +47,8 @@ export interface SessionForm {
   /** Kept in the session even while hidden; not included in the action record for revision. */
   readonly targetLanguage: TargetLanguage;
   readonly tone: Tone;
+  /** The user picked `tone` for this work instead of keeping the default from the settings. */
+  readonly toneChosen: boolean;
   /** Whether the conversation is included as context for revision and translation. */
   readonly useConversation: boolean;
   readonly contextSelection: ContextSelection;
@@ -154,6 +156,7 @@ export function createSession(options: CreateSessionOptions): SessionState {
       instruction: '',
       targetLanguage: options.defaults.targetLanguage,
       tone: options.defaults.tone,
+      toneChosen: false,
       useConversation: false,
       contextSelection: DEFAULT_CONTEXT_SELECTION,
       includedBlocks: [],

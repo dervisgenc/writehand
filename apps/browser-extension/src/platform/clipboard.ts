@@ -1,9 +1,10 @@
 import { appError, err, ok, type AppError, type Result } from '@writehand/contracts';
 
 /**
- * Writes to the clipboard on a user click: always plain text, plus HTML for formatted
- * content (so tables and lists survive pasting elsewhere). The clipboard is never read
- * and never written without a user action. If writing fails, the text stays selectable in the panel.
+ * Writes to the clipboard on a user click: always plain text, plus HTML for formatted content
+ * or text in the user's text style (so tables, lists and the font survive pasting elsewhere).
+ * The clipboard is never read and never written without a user action. If writing fails, the
+ * text stays selectable in the panel.
  */
 export async function copyText(content: {
   text: string;

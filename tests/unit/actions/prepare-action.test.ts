@@ -20,6 +20,7 @@ function draft(overrides: Partial<ActionDraft> = {}): ActionDraft {
     instruction: '',
     targetLanguage: 'en',
     tone: 'formal',
+    toneChosen: false,
     context: null,
     target: selectionTarget,
     ...overrides,
@@ -98,11 +99,18 @@ describe('prepareAction', () => {
   });
 
   it('ignores the tone in the action record for a translation', () => {
-    const result = prepare({ operation: 'translate', tone: 'friendly' });
+    const result = prepare({ operation: 'translate', tone: 'friendly', toneChosen: true });
     if (!result.ok) throw new Error('unexpected error');
 
-    expect(result.value.tone).toBe('neutral');
-    expect(result.value.targetLanguage).toBe('en');
+    expect(result.value).toMatchObject({ tone: 'neutral', toneChosen: false, targetLanguage: 'en' });
+  });
+
+  it('records whether the user picked the tone for this work', () => {
+    for (const toneChosen of [true, false]) {
+      const result = prepare({ tone: 'friendly', toneChosen });
+      if (!result.ok) throw new Error('unexpected error');
+      expect(result.value).toMatchObject({ tone: 'friendly', toneChosen });
+    }
   });
 
   it('uses a received-message source and a null target when translating a received message', () => {

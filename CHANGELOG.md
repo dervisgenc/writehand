@@ -4,6 +4,17 @@ All notable changes to Writehand are recorded here. The extension, the helper ap
 
 ## [Unreleased]
 
+### Added
+
+- **Text style:** a result written to the draft (into an empty draft, over the whole body or into a new reply) is in the font and size chosen in the settings, Aptos 12 pt by default, instead of taking on the formatting around it, such as the font of the quoted email or of pasted text. Copied results carry the same font. A changed part of a sentence keeps the sentence's own formatting, and **Match the draft** keeps the earlier behaviour.
+- **Standing instructions per operation:** besides the general instruction, **Revise**, **Translate**, **Draft reply** and **Write** each have their own (up to 500 characters). The model gets it in its own section next to the general one, and it wins where the two conflict; the settings mark the operations that have one. With the ChatGPT and Claude plans it needs the helper app of this release: an older helper app asks to be updated when the operation has its own instruction, and works as before otherwise.
+
+### Changed
+
+- **Your instructions come first:** the standing instructions, the instruction for a request and a requested change override what Writehand does by default (the task, the content rules, formatting, language and tone). Where they conflict, your latest and most specific choice wins: a requested change, then the instruction for the request, then a tone you picked in the panel for this work, then the operation's own instruction, then the general one. A change such as **More formal** stays when you ask for the next change (for example **Shorter**): a standing instruction asking for a friendly tone no longer turns it back. Only the rules that keep the result usable (the answer is the email text alone, in the formatting Writehand can write) and the safety rules stay fixed; text inside an email never counts as an instruction.
+- **Translate** also corrects the text as it translates by default: grammar, spelling, punctuation and awkward wording, keeping the meaning, tone and structure. An instruction such as "Translate literally; do not improve the text." for Translate turns this off.
+- With the ChatGPT and Claude plans the helper app builds the prompt, so these two changes take effect once the helper app is updated. Until then a tone picked in the panel works as before, without coming before the standing instructions.
+
 ## [0.2.0] - 2026-10-26
 
 ### Added

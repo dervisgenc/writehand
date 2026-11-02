@@ -65,7 +65,7 @@ export const helperStatus = (changes: Partial<HelperStatus> = {}): HelperStatus 
  * every request fails the way the native client reports a missing host.
  */
 export function fakeHelper(initial: HelperStatus | null = null) {
-  const state = { status: initial };
+  const state = { status: initial, version: '0.3.0' };
   const requests: HostRequest[] = [];
   const send = async (request: HostRequest): Promise<unknown> => {
     requests.push(request);
@@ -79,6 +79,15 @@ export function fakeHelper(initial: HelperStatus | null = null) {
     }
     if (request.type === 'AI_GENERATE') payload = { text: 'From the helper app' };
     if (request.type === 'AI_CANCEL') payload = { cancelled: true };
+    if (request.type === 'HOST_INFO') {
+      payload = {
+        version: state.version,
+        os: 'linux',
+        arch: 'x64',
+        browsers: ['firefox'],
+        development: false,
+      };
+    }
     return { ...base, ok: true, payload: structuredClone(payload) };
   };
   return { state, requests, client: createHelperClient(send) };

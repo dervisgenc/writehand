@@ -3,8 +3,14 @@ import { z } from 'zod';
 import { MAX_REFINEMENT_LENGTH, OPERATIONS, TONES, type PreparedAction } from './actions';
 import { API_PROVIDERS } from './api-providers';
 import { ERROR_CODES } from './errors';
+import { compareVersions } from './host';
 import { targetLanguageSchema } from './languages';
-import { MAX_WRITING_INSTRUCTIONS } from './settings';
+import {
+  MAX_OPERATION_INSTRUCTIONS,
+  MAX_WRITING_INSTRUCTIONS,
+  type OperationInstructions,
+  type Settings,
+} from './settings';
 
 /**
  * Generation method: a ChatGPT plan, the user's own API key or Claude Code on the user's
@@ -44,8 +50,16 @@ export const aiInputSchema = z
     instruction: z.string().max(5_000),
     targetLanguage: targetLanguageSchema.nullable(),
     tone: z.enum(TONES),
+    /** The user picked `tone` for this request; left out otherwise (see `inputForHelper`). */
+    toneChosen: z.literal(true).optional(),
     /** The user's standing writing preference from settings; added to every generation. */
     standingInstructions: z.string().max(MAX_WRITING_INSTRUCTIONS),
+    /**
+     * The user's standing writing preference for this operation only. Left out when there is none,
+     * so a helper app from before it (0.2.x) still accepts the request; given one, such a helper
+     * app answers `AI_VERSION_MISMATCH` and the user is asked to update it.
+     */
+    operationInstructions: z.string().trim().min(1).max(MAX_OPERATION_INSTRUCTIONS).optional(),
     format: z.enum(OUTPUT_FORMATS),
     refinement: z
       .object({
@@ -90,7 +104,33 @@ export type AiInput = z.infer<typeof aiInputSchema>;
 
 /** User preferences added at generation time and not kept in the action record. */
 export interface AiPreferences {
+  /** Applies to every operation. */
   readonly standingInstructions: string;
+  /** Each applies to its own operation only. */
+  readonly operationInstructions: OperationInstructions;
+}
+
+export function aiPreferencesFrom(settings: Settings): AiPreferences {
+  return {
+    standingInstructions: settings.writingInstructions,
+    operationInstructions: settings.operationInstructions,
+  };
+}
+
+/** The first helper app version that knows `toneChosen`. */
+export const TONE_CHOSEN_HELPER_VERSION = '0.3.0';
+
+/**
+ * The input in a form the helper app of `version` accepts; `null` (not known) counts as older. A
+ * helper app rejects fields it does not know, so an older one gets no `toneChosen`: the tone is
+ * still used, as before, only without its precedence over the standing preferences. An
+ * `operationInstructions` is kept, so such a helper app asks to be updated rather than ignore it.
+ */
+export function inputForHelper(input: AiInput, version: string | null): AiInput {
+  const knowsToneChosen = version !== null && compareVersions(version, TONE_CHOSEN_HELPER_VERSION) >= 0;
+  if (input.toneChosen === undefined || knowsToneChosen) return input;
+  const { toneChosen: _unknown, ...known } = input;
+  return known;
 }
 
 /**
@@ -104,13 +144,18 @@ export function outputFormatFor(action: PreparedAction): OutputFormat {
 }
 
 export function toAiInput(action: PreparedAction, preferences: AiPreferences): AiInput {
+  const operationInstructions = preferences.operationInstructions[action.operation]
+    .trim()
+    .slice(0, MAX_OPERATION_INSTRUCTIONS);
   return {
     operation: action.operation,
     source: action.source.text,
     instruction: action.instruction,
     targetLanguage: action.targetLanguage,
     tone: action.tone,
+    ...(action.toneChosen ? { toneChosen: true } : {}),
     standingInstructions: preferences.standingInstructions.trim().slice(0, MAX_WRITING_INSTRUCTIONS),
+    ...(operationInstructions === '' ? {} : { operationInstructions }),
     format: outputFormatFor(action),
     refinement: action.refinement,
     messages:

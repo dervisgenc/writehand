@@ -178,6 +178,8 @@ Gmail support is new. Reading a conversation and finding a compose window are ve
 - [ ] The helper app card shows **Connected**, the version and system, and the registered browsers.
 - [ ] After changing the interface language (Automatic, English, Türkçe, Deutsch, Français, Español), the settings page and the Outlook and Gmail toolbars use it (reload the mail tab if needed).
 - [ ] Favourite translation languages appear in the **Translate** menu; standing writing instructions affect the next result.
+- [ ] An instruction for **Translate** only (for example "Translate literally; do not improve the text.") changes translations and not revisions; the settings mark **Translate** as having an instruction.
+- [ ] **Text style:** reply to a made-up email written in another font (for example Times New Roman 14 pt) and apply a **Draft reply** result to the empty reply: it is in the chosen font and size, not the quoted email's. With **Match the draft** it takes the formatting of the reply line again. A **Revise** of a few selected words keeps the sentence's formatting.
 - [ ] Turning the extension off for Outlook hides the buttons and panel in Outlook and not in Gmail; turning it off for Gmail does the same the other way round.
 - [ ] **Check for updates** can be turned off. With an older helper app installed and a newer release published, **Update** reports "Updated to version x.y.z" and the card shows the new version.
 

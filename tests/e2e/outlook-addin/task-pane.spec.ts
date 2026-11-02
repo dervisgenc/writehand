@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { TEXT_FONT_FACES } from '@writehand/contracts';
 import { build } from 'vite';
 
 import { WEB_RECEIVED_MESSAGE, WEB_REPLY_DRAFT } from '../../fixtures/outlook-addin/bodies';
@@ -136,7 +137,10 @@ test('first run: connect a key, revise the sample, then reply to the open email 
   const replies = await page.evaluate(
     () => (window as unknown as { __fakeOffice: { openedReplies: string[] } }).__fakeOffice.openedReplies,
   );
-  expect(replies).toEqual(['<div>Thank you, Ayşe. Thursday at 14:00 works for me.</div>']);
+  // In the default text style, so the reply does not take on the font of the quoted email.
+  expect(replies).toEqual([
+    `<div><span style="font-family:${TEXT_FONT_FACES.aptos.family};font-size:12pt">Thank you, Ayşe. Thursday at 14:00 works for me.</span></div>`,
+  ]);
 
   // Only the page's own origin, Office.js and the chosen provider were contacted, with the key.
   expect([...hosts].sort()).toEqual([

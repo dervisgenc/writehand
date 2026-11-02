@@ -367,20 +367,60 @@ export const de: ExtensionText = {
     languagesTitle: 'Sprachen',
     languagesDescription: 'Sprache der Oberfläche, Übersetzungssprache und die Sprachen im Übersetzen-Menü.',
     instructionsTitle: 'Dauerhafte Anweisungen',
-    instructionsDescription:
-      'Werden jeder Anfrage zum Schreiben, Antworten, Überarbeiten und Übersetzen hinzugefügt. Widerspricht ihnen Ihre Anweisung für eine Anfrage, gilt diese Anweisung.',
+    instructionsDescription: `Die allgemeine Anweisung wird jeder Anfrage zum Schreiben, Antworten, Überarbeiten und Übersetzen hinzugefügt, die Anweisung einer Aktion nur dieser Aktion. Ihre Anweisungen haben Vorrang vor dem Standardverhalten von ${PRODUCT_NAME}: Mit „Wörtlich übersetzen; den Text nicht verbessern.“ für Übersetzen wird der Text zum Beispiel nicht korrigiert. Bei Widersprüchen gilt die Anweisung der Aktion vor der allgemeinen und Ihre Anweisung für eine Anfrage vor beiden.`,
+    instructionScope: 'Gilt für',
+    instructionScopeGeneral: 'Alle Aktionen',
+    instructionScopeFilled: '(Anweisung vorhanden)',
     instructionsLabel: 'Ihre Schreibvorlieben',
-    instructionsPlaceholder:
-      'Zum Beispiel: Förmlich und geschäftlich schreiben. Kurze Absätze. Mit „Sehr geehrte Damen und Herren“ beginnen und mit „Mit freundlichen Grüßen“ enden.',
+    instructionsPlaceholder: {
+      general:
+        'Zum Beispiel: Förmlich und geschäftlich schreiben. Kurze Absätze. Mit „Sehr geehrte Damen und Herren“ beginnen und mit „Mit freundlichen Grüßen“ enden.',
+      revise: 'Zum Beispiel: Nur Rechtschreibung und Zeichensetzung korrigieren; meinen Satzbau beibehalten.',
+      translate:
+        'Zum Beispiel: Wörtlich übersetzen, ohne den Text zu verbessern. Produktnamen nicht übersetzen.',
+      reply: 'Zum Beispiel: Höchstens drei Sätze. Jede Frage des Absenders einzeln beantworten.',
+      compose: 'Zum Beispiel: Das Anliegen im ersten Satz nennen. Mit einem klaren nächsten Schritt enden.',
+    },
     instructionsExamplesLabel: 'Schnell hinzufügen',
-    instructionsExamples: [
-      'Förmlich und geschäftlich schreiben.',
-      'Kurz und direkt; keine Floskeln zu Beginn.',
-      'Freundlich, aber professionell schreiben.',
-      'Die E-Mail mit „Mit freundlichen Grüßen“ beenden.',
-      'Fachbegriffe vermeiden oder erklären.',
-    ],
+    instructionsExamples: {
+      general: [
+        'Förmlich und geschäftlich schreiben.',
+        'Kurz und direkt; keine Floskeln zu Beginn.',
+        'Freundlich, aber professionell schreiben.',
+        'Die E-Mail mit „Mit freundlichen Grüßen“ beenden.',
+        'Fachbegriffe vermeiden oder erklären.',
+      ],
+      revise: [
+        'Nur Rechtschreibung und Zeichensetzung korrigieren.',
+        'Den Text kürzer und klarer machen.',
+        'Meinen Satzbau möglichst beibehalten.',
+      ],
+      translate: [
+        'Wörtlich übersetzen; den Text nicht verbessern.',
+        'Produkt- und Firmennamen nicht übersetzen.',
+        'In der Zielsprache natürlich und flüssig formulieren.',
+      ],
+      reply: [
+        'Kurz antworten; höchstens drei Sätze.',
+        'Jede Frage des Absenders einzeln beantworten.',
+        'Die Antwort mit einem Dank beginnen.',
+      ],
+      compose: [
+        'Das Anliegen im ersten Satz nennen.',
+        'Mit einem klaren nächsten Schritt enden.',
+        'Die wichtigsten Punkte als Aufzählung zusammenfassen.',
+      ],
+    },
     instructionsCount: (count, limit) => `${count}/${limit}`,
+    textStyleTitle: 'Schrift',
+    textStyleDescription:
+      'Ergebnisse werden in dieser Schriftart und -größe in den Entwurf geschrieben, nicht im Format der zitierten E-Mail oder eines eingefügten Textes. Kopierte Ergebnisse behalten sie ebenfalls. Ändern Sie einen markierten Teil eines Satzes, behält der Satz sein eigenes Format.',
+    textFont: 'Schriftart',
+    textFontDraft: 'Wie im Entwurf',
+    textFontDraftHint:
+      'Es wird keine Schriftart festgelegt; der Text übernimmt das Format der Stelle, an der er eingefügt wird. Neben einer zitierten E-Mail kann er in deren Schriftart erscheinen.',
+    textSize: 'Größe',
+    textStyleSample: 'Hallo Ayşe, Donnerstag um 14:00 Uhr passt mir. Bis dann.',
     tone: 'Standardton',
     theme: 'Design',
     themes: { system: 'Automatisch (wie Ihr E-Mail-Dienst)', light: 'Hell', dark: 'Dunkel' },

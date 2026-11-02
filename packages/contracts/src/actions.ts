@@ -106,6 +106,11 @@ export interface PreparedAction {
   /** Set only for translation; replies and new emails follow the conversation or instruction language. */
   readonly targetLanguage: TargetLanguage | null;
   readonly tone: Tone;
+  /**
+   * The user picked `tone` for this work. Their latest choice comes before their standing
+   * preferences; a tone kept from the settings does not.
+   */
+  readonly toneChosen: boolean;
   readonly context: ContextSnapshot | null;
   /** Immutable copy of the target at preparation time. The session owns the current target. */
   readonly target: ApplyTarget | null;

@@ -44,6 +44,7 @@ export function prepareFrom(state: SessionState): PreparedAction {
         instruction: state.form.instruction,
         targetLanguage: state.form.targetLanguage,
         tone: state.form.tone,
+        toneChosen: state.form.toneChosen,
         context: null,
         target: null,
       },

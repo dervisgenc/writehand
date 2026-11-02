@@ -45,6 +45,7 @@ function readModeWithReply(): SessionState {
         instruction: read.form.instruction,
         targetLanguage: null,
         tone: read.form.tone,
+        toneChosen: read.form.toneChosen,
         context: read.context,
         target: null,
       },

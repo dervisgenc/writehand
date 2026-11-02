@@ -1,4 +1,4 @@
-import type { TextProcessor } from '@writehand/contracts';
+import { aiPreferencesFrom, type TextProcessor } from '@writehand/contracts';
 import { createSettingsStore } from '@writehand/session';
 import type { ContentScriptContext } from '#imports';
 
@@ -15,9 +15,9 @@ import type { MailPageProvider } from './mail-provider';
 async function loadTextProcessor(): Promise<TextProcessor | null> {
   if (import.meta.env.MODE !== 'test') {
     const settings = createSettingsStore(localStorageArea);
-    return createConnectedProcessor(sendToBackground, async () => ({
-      standingInstructions: (await settings.read()).settings.writingInstructions,
-    }));
+    return createConnectedProcessor(sendToBackground, async () =>
+      aiPreferencesFrom((await settings.read()).settings),
+    );
   }
   const { createFixtureProcessor } = await import('../development/fixture-results');
   return createFixtureProcessor();

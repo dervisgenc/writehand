@@ -77,9 +77,10 @@ export interface ApplyRequest {
   readonly target: ApplyTarget;
   readonly text: string;
   /**
-   * Formatted content (lists, tables, charts). Given only when writing to the whole draft,
-   * to an empty draft or to a new reply; `text` is the plain-text equivalent of the same content.
-   * `visibleText` is the text the editor is expected to read back after the write.
+   * Formatted content: lists, tables and charts, and the font of the user's text style. Given
+   * only when writing to the whole draft, to an empty draft or to a new reply; `text` is the
+   * plain-text equivalent of the same content. `visibleText` is the text the editor is expected
+   * to read back after the write.
    */
   readonly rich?: { readonly html: string; readonly visibleText: string };
 }

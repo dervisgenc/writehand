@@ -374,3 +374,22 @@
   opacity: 0.5;
   cursor: default;
 }
+/* Marks an instruction choice whose instruction is filled in. */
+.ew-root .ew-settings-form__filled {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--ew-color-accent);
+  vertical-align: middle;
+}
+/* A sentence in the chosen text style, on paper like the result preview (`.ew-rich-preview__paper`). */
+.ew-root .ew-settings-form__sample {
+  margin: 0;
+  padding: var(--ew-space-2) var(--ew-space-3);
+  border: 1px solid var(--ew-color-border);
+  border-radius: var(--ew-radius-medium);
+  background: #ffffff;
+  color: #242424;
+}

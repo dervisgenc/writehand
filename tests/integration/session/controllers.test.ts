@@ -1,4 +1,11 @@
-import { aiInputSchema, buildTaskPrompt, DEFAULT_SETTINGS, toAiInput } from '@writehand/contracts';
+import {
+  aiInputSchema,
+  aiPreferencesFrom,
+  buildTaskPrompt,
+  DEFAULT_SETTINGS,
+  toAiInput,
+  type TextStyle,
+} from '@writehand/contracts';
 import { createSession, deriveCapabilities } from '@writehand/core';
 import {
   createActionController,
@@ -28,7 +35,9 @@ function switchToInvoice(connector: FakeConnector) {
   connector.emit({ type: 'active-thread-changed', previous, current: threadB });
 }
 
-function setup(options: { processorDelayMs?: number; processor?: boolean } = {}) {
+function setup(
+  options: { processorDelayMs?: number; processor?: boolean; textStyle?: () => TextStyle | null } = {},
+) {
   const connector = new FakeConnector();
   const ids = sequentialIds('op');
   const store = createSessionStore(
@@ -52,6 +61,7 @@ function setup(options: { processorDelayMs?: number; processor?: boolean } = {})
       copied.push(content.text);
       return { ok: true, value: undefined };
     },
+    textStyle: options.textStyle ?? (() => null),
   });
   const panel = createPanelController({ store, connector, actions, ids, settings: () => DEFAULT_SETTINGS });
   const view = () =>
@@ -259,6 +269,24 @@ describe('Panel flow (with a fake connector)', () => {
     expect(connector.applied).toHaveLength(1);
   });
 
+  it('writes a result for the whole draft in the text style set when applying it', async () => {
+    let style: TextStyle | null = null;
+    current = setup({ textStyle: () => style });
+    const { panel, store, connector, applier, actions } = current;
+    connector.selection = null;
+    connector.draftText = '';
+    await panel.runQuickAction(connector.composer, { operation: 'reply' });
+    store.dispatch({ type: 'form-changed', changes: { instruction: 'Teşekkür et' } });
+    await actions.prepare();
+
+    style = { font: 'georgia', size: 14 };
+    await applier.apply();
+    expect(connector.applied[0]?.target.mode).toBe('insert-empty');
+    expect(connector.applied[0]?.rich?.html).toContain(
+      'font-family:Georgia, &#39;Times New Roman&#39;, serif;font-size:14pt',
+    );
+  });
+
   it('marks the preview stale when the card is reopened after text was added to the draft, and does not apply it over the new text', async () => {
     current = setup();
     const { panel, store, connector, view, applier, actions } = current;
@@ -432,7 +460,7 @@ describe('Panel flow (with a fake connector)', () => {
     await actions.prepare();
     const action = store.getState().action!;
     expect(action.operation).toBe('reply');
-    const input = aiInputSchema.parse(toAiInput(action, { standingInstructions: '' }));
+    const input = aiInputSchema.parse(toAiInput(action, aiPreferencesFrom(DEFAULT_SETTINGS)));
     expect(input.messages).toContainEqual(
       expect.objectContaining({
         text: 'The service is still unavailable. Could we discuss the next steps?',

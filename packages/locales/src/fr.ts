@@ -356,20 +356,62 @@ export const fr: ExtensionText = {
     languagesTitle: 'Langues',
     languagesDescription: 'Langue de l’interface, langue de traduction et langues du menu Traduire.',
     instructionsTitle: 'Consignes permanentes',
-    instructionsDescription:
-      'Ajoutées à chaque demande de rédaction, de réponse, de correction et de traduction. Si votre consigne pour une demande les contredit, c’est elle qui l’emporte.',
+    instructionsDescription: `La consigne générale est ajoutée à chaque demande de rédaction, de réponse, de correction et de traduction, la consigne propre à une action seulement à cette action. Vos consignes priment sur le comportement par défaut de ${PRODUCT_NAME} : par exemple, avec « Traduire littéralement ; ne pas améliorer le texte. » pour Traduire, le texte n’est pas corrigé. En cas de contradiction, la consigne de l’action l’emporte sur la consigne générale, et votre consigne pour une demande sur les deux.`,
+    instructionScope: 'S’applique à',
+    instructionScopeGeneral: 'Toutes les actions',
+    instructionScopeFilled: '(consigne définie)',
     instructionsLabel: 'Vos préférences de rédaction',
-    instructionsPlaceholder:
-      'Par exemple : adopter un ton formel et professionnel. Paragraphes courts. Commencer par « Madame, Monsieur » et terminer par « Cordialement ».',
+    instructionsPlaceholder: {
+      general:
+        'Par exemple : adopter un ton formel et professionnel. Paragraphes courts. Commencer par « Madame, Monsieur » et terminer par « Cordialement ».',
+      revise:
+        'Par exemple : corriger uniquement l’orthographe et la ponctuation ; garder la structure de mes phrases.',
+      translate:
+        'Par exemple : traduire littéralement, sans améliorer le texte. Ne pas traduire les noms de produits.',
+      reply: 'Par exemple : trois phrases au plus. Répondre séparément à chaque question de l’expéditeur.',
+      compose:
+        'Par exemple : indiquer l’objet dès la première phrase. Terminer par une prochaine étape claire.',
+    },
     instructionsExamplesLabel: 'Ajout rapide',
-    instructionsExamples: [
-      'Adopter un ton formel et professionnel.',
-      'Être bref et direct ; éviter les formules d’introduction inutiles.',
-      'Adopter un ton aimable mais professionnel.',
-      'Terminer l’e-mail par « Cordialement ».',
-      'Éviter le jargon, sauf s’il est expliqué.',
-    ],
+    instructionsExamples: {
+      general: [
+        'Adopter un ton formel et professionnel.',
+        'Être bref et direct ; éviter les formules d’introduction inutiles.',
+        'Adopter un ton aimable mais professionnel.',
+        'Terminer l’e-mail par « Cordialement ».',
+        'Éviter le jargon, sauf s’il est expliqué.',
+      ],
+      revise: [
+        'Corriger uniquement l’orthographe et la ponctuation.',
+        'Rendre le texte plus court et plus clair.',
+        'Garder autant que possible la structure de mes phrases.',
+      ],
+      translate: [
+        'Traduire littéralement ; ne pas améliorer le texte.',
+        'Ne pas traduire les noms de produits ni d’entreprises.',
+        'Adopter un style naturel et fluide dans la langue cible.',
+      ],
+      reply: [
+        'Répondre brièvement ; trois phrases au plus.',
+        'Répondre séparément à chaque question de l’expéditeur.',
+        'Commencer la réponse par un remerciement.',
+      ],
+      compose: [
+        'Indiquer l’objet dès la première phrase.',
+        'Terminer par une prochaine étape claire.',
+        'Résumer les points clés sous forme de liste à puces.',
+      ],
+    },
     instructionsCount: (count, limit) => `${count}/${limit}`,
+    textStyleTitle: 'Police du texte',
+    textStyleDescription:
+      'Les résultats sont écrits dans le brouillon avec cette police et cette taille, et non avec la mise en forme de l’e-mail cité ou du texte collé. Les résultats copiés la conservent aussi. Lorsque vous modifiez une partie sélectionnée d’une phrase, la phrase garde sa propre mise en forme.',
+    textFont: 'Police',
+    textFontDraft: 'Comme dans le brouillon',
+    textFontDraftHint:
+      'Aucune police n’est définie ; le texte prend la mise en forme de l’endroit où il est écrit. À côté d’un e-mail cité, il peut apparaître dans la police de cet e-mail.',
+    textSize: 'Taille',
+    textStyleSample: 'Bonjour Ayşe, jeudi à 14 h me convient. À bientôt.',
     tone: 'Ton par défaut',
     theme: 'Thème',
     themes: { system: 'Automatique (comme votre messagerie)', light: 'Clair', dark: 'Sombre' },

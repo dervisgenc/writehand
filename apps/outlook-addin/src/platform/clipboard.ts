@@ -6,7 +6,8 @@ interface ClipboardContent {
 }
 
 /**
- * Writes to the clipboard on a user click: plain text, plus HTML for formatted content. The new
+ * Writes to the clipboard on a user click: plain text, plus HTML for formatted content or text
+ * in the user's text style. The new
  * Outlook refuses the Clipboard API to add-in frames, so the older copy command, which needs only
  * the click, is tried next. If both fail, the result stays selectable in the pane and the user
  * copies it with Ctrl+C.

@@ -69,6 +69,7 @@ export function prepareAction(
       // of the conversation or the instruction.
       targetLanguage: draft.operation === 'translate' ? draft.targetLanguage : null,
       tone: draft.operation === 'translate' ? 'neutral' : draft.tone,
+      toneChosen: draft.operation !== 'translate' && draft.toneChosen,
       context: draft.context,
       target,
       refinement:

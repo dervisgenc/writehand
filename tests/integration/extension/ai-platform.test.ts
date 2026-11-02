@@ -1,5 +1,7 @@
 import {
+  aiPreferencesFrom,
   appError,
+  DEFAULT_SETTINGS,
   err,
   PROTOCOL_VERSION,
   type AiInput,
@@ -29,6 +31,7 @@ const action: PreparedAction = {
   instruction: '',
   targetLanguage: null,
   tone: 'neutral',
+  toneChosen: false,
   context: null,
   target: null,
   refinement: null,
@@ -131,9 +134,12 @@ describe('AI message boundaries', () => {
       };
     });
     expect(
-      await createConnectedProcessor(transport, async () => ({ standingInstructions: '' })).process(action, {
-        aborted: false,
-      }),
+      await createConnectedProcessor(transport, async () => aiPreferencesFrom(DEFAULT_SETTINGS)).process(
+        action,
+        {
+          aborted: false,
+        },
+      ),
     ).toEqual({
       ok: true,
       value: { requestId: 'action', sessionId: 'session', formRevision: 4, text: 'Fixed', sample: false },
@@ -153,9 +159,9 @@ describe('AI message boundaries', () => {
       };
     });
     let instructions = 'Kurumsal yaz.';
-    const processor = createConnectedProcessor(transport, async () => ({
-      standingInstructions: instructions,
-    }));
+    const processor = createConnectedProcessor(transport, async () =>
+      aiPreferencesFrom({ ...DEFAULT_SETTINGS, writingInstructions: instructions }),
+    );
     const composerRef = {
       scope: { providerId: 'p', accountScopeId: 'a', documentInstanceId: 'd' },
       composerKey: 'c',
@@ -204,10 +210,9 @@ describe('AI message boundaries', () => {
           });
       });
     });
-    const pending = createConnectedProcessor(transport, async () => ({ standingInstructions: '' })).process(
-      action,
-      abort.signal,
-    );
+    const pending = createConnectedProcessor(transport, async () =>
+      aiPreferencesFrom(DEFAULT_SETTINGS),
+    ).process(action, abort.signal);
     abort.abort();
     await vi.advanceTimersByTimeAsync(50);
     finish();

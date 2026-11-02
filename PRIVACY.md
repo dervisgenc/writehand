@@ -14,7 +14,7 @@ When you select **Write reply**, **Write**, **Revise** or **Translate**, Writeha
 
 - the text you selected or typed, and your instruction;
 - the messages you chose as context (sender name, subject, displayed date and message text), which you can review, edit or remove before sending;
-- your options (target language, tone) and your standing writing instructions from the settings.
+- your options (target language, tone) and your standing writing instructions from the settings: the general one and the one for the chosen operation.
 
 With an API key, the extension sends this request from your browser directly to the provider. With the ChatGPT or Claude plan, it goes from the extension to the helper app on your computer and from there directly to the provider:
 
@@ -35,7 +35,7 @@ Writehand never sends email. Results are shown as a preview first and are writte
 
 ### Settings
 
-Your preferences (interface language, translation languages, tone, standing instructions, theme, and where you dragged the **Draft reply** button) and your connection choice (method, API key provider and model) are stored in your browser's extension storage on your device. They are not synchronized or sent anywhere.
+Your preferences (interface language, translation languages, tone, standing instructions, text style, theme, and where you dragged the **Draft reply** button) and your connection choice (method, API key provider and model) are stored in your browser's extension storage on your device. They are not synchronized or sent anywhere.
 
 ### Sign-in details and API keys
 

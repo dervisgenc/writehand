@@ -1,13 +1,14 @@
 import { z } from 'zod';
 
-import { TONES } from './actions';
+import { TONES, type Operation } from './actions';
 import { targetLanguageSchema, UI_LANGUAGE_PREFERENCES } from './languages';
+import { DEFAULT_TEXT_STYLE, textStyleSchema } from './text-style';
 
 /**
  * Preferences persisted on the device. Email, context, source text, preview and undo
  * data are never added to this record.
  */
-export const SETTINGS_SCHEMA_VERSION = 4;
+export const SETTINGS_SCHEMA_VERSION = 5;
 
 export const THEMES = ['system', 'light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
@@ -20,6 +21,8 @@ export type SiteId = (typeof SITE_IDS)[number];
 export const MAX_FAVORITE_LANGUAGES = 10;
 /** Upper limit for the standing instruction added to every generation. */
 export const MAX_WRITING_INSTRUCTIONS = 1_000;
+/** Upper limit for the standing instruction of one operation, added after the general one. */
+export const MAX_OPERATION_INSTRUCTIONS = 500;
 
 const siteEnabledSchema = z
   .object({
@@ -30,6 +33,17 @@ const siteEnabledSchema = z
 
 /** The per-site switch of schema versions 1 to 3, which knew only Outlook on the web. */
 const legacySiteEnabledSchema = z.object({ 'outlook-web': z.boolean() }).strict();
+
+const operationInstructionSchema = z.string().max(MAX_OPERATION_INSTRUCTIONS);
+const operationInstructionsSchema = z
+  .object({
+    revise: operationInstructionSchema,
+    translate: operationInstructionSchema,
+    reply: operationInstructionSchema,
+    compose: operationInstructionSchema,
+  })
+  .strict() satisfies z.ZodType<Record<Operation, string>>;
+export type OperationInstructions = z.infer<typeof operationInstructionsSchema>;
 
 const favoriteLanguagesSchema = z
   .array(targetLanguageSchema)
@@ -45,6 +59,10 @@ export const settingsSchema = z
     favoriteLanguages: favoriteLanguagesSchema,
     /** Writing preference the user wants applied to every generation. */
     writingInstructions: z.string().max(MAX_WRITING_INSTRUCTIONS),
+    /** Writing preferences for one operation each, such as how freely to translate (added in version 5). */
+    operationInstructions: operationInstructionsSchema,
+    /** The font results are written to the draft in; `null` keeps the draft's formatting (added in version 5). */
+    textStyle: textStyleSchema.nullable(),
     tone: z.enum(TONES),
     theme: z.enum(THEMES),
     siteEnabled: siteEnabledSchema,
@@ -59,8 +77,14 @@ export const settingsSchema = z
 
 export type Settings = z.infer<typeof settingsSchema>;
 
+/** Version 4 record: differs from version 5 only by the operation instructions and the text style. */
+export const settingsV4Schema = settingsSchema
+  .omit({ operationInstructions: true, textStyle: true })
+  .extend({ schemaVersion: z.literal(4) })
+  .strict();
+
 /** Version 3 record: differs from version 4 only by the switch for Gmail, which it does not have. */
-export const settingsV3Schema = settingsSchema
+export const settingsV3Schema = settingsV4Schema
   .extend({ schemaVersion: z.literal(3), siteEnabled: legacySiteEnabledSchema })
   .strict();
 
@@ -93,6 +117,8 @@ export const DEFAULT_SETTINGS: Settings = Object.freeze({
   targetLanguage: 'en',
   favoriteLanguages: [...DEFAULT_FAVORITE_LANGUAGES],
   writingInstructions: '',
+  operationInstructions: Object.freeze({ revise: '', translate: '', reply: '', compose: '' }),
+  textStyle: DEFAULT_TEXT_STYLE,
   tone: 'neutral',
   theme: 'system',
   siteEnabled: Object.freeze({ 'outlook-web': true, 'gmail-web': true }),
@@ -107,6 +133,8 @@ export const settingsChangesSchema = settingsSchema
     targetLanguage: true,
     favoriteLanguages: true,
     writingInstructions: true,
+    operationInstructions: true,
+    textStyle: true,
     tone: true,
     theme: true,
     siteEnabled: true,
