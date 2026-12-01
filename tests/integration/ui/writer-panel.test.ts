@@ -14,7 +14,7 @@ import {
   type UiText,
 } from '@writehand/ui';
 import { describe, expect, it } from 'vitest';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, nextTick, reactive, ref } from 'vue';
 
 const emptyContext: ContextView = {
   status: 'not-loaded',
@@ -164,7 +164,13 @@ describe('WriterPanel', () => {
       operation: 'reply',
       target: { kind: 'none' },
       source: { ...view().source, origin: 'panel', text: '', instruction: 'Teşekkür et' },
-      preview: { text: 'Teşekkürler, perşembe uygun.', sample: false, stale: false, unchanged: false },
+      preview: {
+        text: 'Teşekkürler, perşembe uygun.',
+        sample: false,
+        stale: false,
+        unchanged: false,
+        changedPart: null,
+      },
       apply: { ...view().apply, mode: null, canCopy: true, canCreateReply: true },
     });
     const offered = withText(
@@ -494,7 +500,13 @@ describe('InlineAssistant', () => {
       InlineAssistant,
       {
         view: view({
-          preview: { text: 'Toplantıyı yarın yapabiliriz.', sample: true, stale: false, unchanged: false },
+          preview: {
+            text: 'Toplantıyı yarın yapabiliriz.',
+            sample: true,
+            stale: false,
+            unchanged: false,
+            changedPart: null,
+          },
           apply: { ...view().apply, canApply: true, canCopy: true, canUndo: true },
         }),
       },
@@ -518,6 +530,85 @@ describe('InlineAssistant', () => {
     await wrapper.get('[role="dialog"]').trigger('keydown', { key: 'Escape' });
 
     expect(events).toEqual(['apply', 'copy', 'undo', 'close']);
+    wrapper.unmount();
+  });
+
+  it('asks for a change to the selected part of the result only, and to the whole result once it is cleared', async () => {
+    const asked: unknown[][] = [];
+    const wrapper = withText(
+      InlineAssistant,
+      {
+        view: view({
+          preview: {
+            text: 'Toplantıyı yarın yapabiliriz.',
+            sample: false,
+            stale: false,
+            unchanged: false,
+            changedPart: null,
+          },
+          refine: { available: true, rich: false },
+        }),
+      },
+      {
+        onRefine: (...args: unknown[]) => asked.push(['refine', ...args]),
+        onRefineCustom: (...args: unknown[]) => asked.push(['custom', ...args]),
+      },
+    );
+    expect(wrapper.text()).toContain('Yalnızca bir kısmı değiştirmek için sonuçta o kısmı seçin.');
+
+    const preview = wrapper.get('textarea');
+    // The selection's surrounding space is not part of it.
+    (preview.element as HTMLTextAreaElement).setSelectionRange(10, 17);
+    await preview.trigger('select');
+    expect(wrapper.get('.ew-refine__part').text()).toContain('Yalnızca bu kısım değişir:');
+    expect(wrapper.get('.ew-refine__part-text').text()).toBe('yarın');
+    const request = wrapper.get('.ew-refine__custom input');
+    expect(request.attributes('placeholder')).toBe('Bu kısımda ne değişsin?');
+
+    await request.setValue('Perşembe de');
+    await wrapper.get('.ew-refine__custom').trigger('submit');
+    const chip = (label: string) =>
+      wrapper.findAll('.ew-refine__chip').find((b) => b.text().includes(label))!;
+    await chip('Kısalt').trigger('click');
+    await wrapper.findAll('.ew-refine__part button').at(0)!.trigger('click');
+    expect(wrapper.find('.ew-refine__part').exists()).toBe(false);
+    await chip('Kısalt').trigger('click');
+
+    const part = { start: 11, end: 16 };
+    expect(asked).toEqual([
+      ['custom', 'Perşembe de', part],
+      ['refine', 'shorter', part],
+      ['refine', 'shorter', null],
+    ]);
+    wrapper.unmount();
+  });
+
+  it('keeps the part a change just rewrote selected, so it can be changed again', async () => {
+    const preview = (text: string, changedPart: { start: number; end: number } | null) => ({
+      text,
+      sample: false,
+      stale: false,
+      unchanged: false,
+      changedPart,
+    });
+    // The host renders from reactive props, so a new result reaches the card as in the extension.
+    const props = reactive({
+      view: view({
+        preview: preview('Toplantıyı yarın yapabiliriz.', null),
+        refine: { available: true, rich: false },
+      }),
+    });
+    const wrapper = withText(InlineAssistant, props);
+
+    props.view = view({
+      preview: preview('Toplantıyı perşembe yapabiliriz.', { start: 11, end: 19 }),
+      refine: { available: true, rich: false },
+    });
+    await nextTick();
+    await nextTick();
+    expect(wrapper.get('.ew-refine__part-text').text()).toBe('perşembe');
+    const field = wrapper.get('textarea').element as HTMLTextAreaElement;
+    expect([field.selectionStart, field.selectionEnd]).toEqual([11, 19]);
     wrapper.unmount();
   });
 

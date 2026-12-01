@@ -188,6 +188,10 @@ export const fr: ExtensionText = {
       customLabel: 'Modification à apporter au résultat',
       customPlaceholder: 'Demandez une autre modification, ex. : supprimer le dernier paragraphe',
       customSubmit: 'Appliquer la modification',
+      partLabel: 'Seule cette partie change :',
+      partClear: 'Tout le résultat',
+      partPlaceholder: 'Que faut-il changer dans cette partie ?',
+      partHint: 'Sélectionnez une partie du résultat pour ne modifier qu’elle.',
     },
     apply: {
       scopeLabel: 'Partie qui sera modifiée',

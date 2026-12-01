@@ -144,6 +144,13 @@ export interface UiText {
     readonly customLabel: string;
     readonly customPlaceholder: string;
     readonly customSubmit: string;
+    /** Shown before the quoted part the change applies to. */
+    readonly partLabel: string;
+    /** Clears the selection, so the change applies to the whole result again. */
+    readonly partClear: string;
+    readonly partPlaceholder: string;
+    /** How to change one part, shown while nothing is selected. */
+    readonly partHint: string;
   };
   readonly apply: {
     readonly scopeLabel: string;

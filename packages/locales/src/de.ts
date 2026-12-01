@@ -192,6 +192,10 @@ export const de: ExtensionText = {
       customLabel: 'Gewünschte Änderung am Ergebnis',
       customPlaceholder: 'Andere Änderung anfordern, z. B. den letzten Absatz entfernen',
       customSubmit: 'Änderung anwenden',
+      partLabel: 'Nur dieser Teil ändert sich:',
+      partClear: 'Ganzes Ergebnis',
+      partPlaceholder: 'Was soll sich an diesem Teil ändern?',
+      partHint: 'Markieren Sie einen Teil des Ergebnisses, um nur diesen zu ändern.',
     },
     apply: {
       scopeLabel: 'Bereich, der sich ändert',

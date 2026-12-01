@@ -11,6 +11,7 @@ import {
   type Operation,
   type PreparedAction,
   type ThreadRef,
+  type TextPart,
   type ThreadSnapshot,
   type Tone,
 } from '@writehand/contracts';
@@ -103,6 +104,11 @@ export interface SessionPreview {
   readonly text: string;
   readonly previewRevision: number;
   readonly sample: boolean;
+  /**
+   * Where the text of a change to one part now is, so that the user sees it and can change it
+   * again; `null` after a whole new result and once the user edits the preview.
+   */
+  readonly changedPart: TextPart | null;
 }
 
 export interface AppliedChange {

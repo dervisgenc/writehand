@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import type { Operation, RefinementKind, TargetLanguage, Tone } from '@writehand/contracts';
+import type { Operation, RefinementKind, TargetLanguage, TextPart, Tone } from '@writehand/contracts';
 import { TONES } from '@writehand/contracts';
 import { computed, onMounted, useId, useTemplateRef } from 'vue';
 
 import { useUiText } from '../i18n';
 import { inputChecked, inputValue } from '../input-value';
+import { useResultPart } from '../result-part';
 import type { BindTargetMode, PanelView, SourceReloadKind } from '../view-model';
 import AppIcon from './AppIcon.vue';
 import ApplyControls from './ApplyControls.vue';
@@ -43,8 +44,9 @@ const emit = defineEmits<{
   'refresh-context': [];
   prepare: [];
   'preview-change': [text: string];
-  refine: [kind: RefinementKind];
-  'refine-custom': [instruction: string];
+  /** With `part`, only that part of the result changes. */
+  refine: [kind: RefinementKind, part: TextPart | null];
+  'refine-custom': [instruction: string, part: TextPart | null];
   apply: [];
   copy: [];
   undo: [];
@@ -55,6 +57,12 @@ const emit = defineEmits<{
 
 const text = useUiText();
 const root = useTemplateRef<HTMLElement>('root');
+const {
+  part: selectedPart,
+  text: selectedText,
+  select: selectPart,
+  clear: clearPart,
+} = useResultPart(() => props.view.preview);
 const titleId = useId();
 const languageId = useId();
 const toneId = useId();
@@ -208,15 +216,19 @@ function onToneChange(event: Event): void {
         :error="view.fieldErrors.preview ?? null"
         :disabled="view.apply.isApplying"
         :can-regenerate="canPrepare"
+        :part="selectedPart"
         @preview-change="emit('preview-change', $event)"
+        @part-change="selectPart"
         @regenerate="emit('prepare')"
       />
       <RefineBar
         v-if="view.preview !== null && (view.refine.available || isBusy)"
         :rich="view.refine.rich"
         :disabled="!view.refine.available"
-        @refine="emit('refine', $event)"
-        @refine-custom="emit('refine-custom', $event)"
+        :part="selectedText"
+        @refine="emit('refine', $event, selectedPart)"
+        @refine-custom="emit('refine-custom', $event, selectedPart)"
+        @clear-part="clearPart"
       />
     </div>
 

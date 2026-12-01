@@ -59,6 +59,37 @@ export function isComposerTarget(target: ApplyTarget): target is ComposerApplyTa
   return target.mode !== 'create-reply';
 }
 
+/** A part of a text, by position: `start` and `end` as in `String.prototype.slice`. */
+export interface TextPart {
+  readonly start: number;
+  readonly end: number;
+}
+
+/**
+ * The part of `text` between `start` and `end` without the blank space around it, or `null`
+ * when nothing but blank space is there.
+ */
+export function partOf(text: string, start: number, end: number): TextPart | null {
+  let from = Math.max(0, Math.min(start, end));
+  let to = Math.min(text.length, Math.max(start, end));
+  while (from < to && /\s/.test(text.charAt(from))) from += 1;
+  while (to > from && /\s/.test(text.charAt(to - 1))) to -= 1;
+  return from < to ? { start: from, end: to } : null;
+}
+
+/** `text` with `part` replaced by `replacement` (trimmed), and the part the replacement now takes. */
+export function replacePart(
+  text: string,
+  part: TextPart,
+  replacement: string,
+): { readonly text: string; readonly part: TextPart } {
+  const inserted = replacement.trim();
+  return {
+    text: text.slice(0, part.start) + inserted + text.slice(part.end),
+    part: { start: part.start, end: part.start + inserted.length },
+  };
+}
+
 /**
  * A requested change to a finished result (e.g. turn it into a table, shorten it).
  * The original task stays as context; the change is applied to the previous result.
@@ -66,6 +97,11 @@ export function isComposerTarget(target: ApplyTarget): target is ComposerApplyTa
 export interface Refinement {
   readonly instruction: string;
   readonly previous: string;
+  /**
+   * Only this part of `previous` changes: the model writes its replacement, and the rest of the
+   * result stays exactly as it was. Without it the whole result is reworked.
+   */
+  readonly part?: TextPart;
 }
 
 export const REFINEMENTS = ['table', 'list', 'chart', 'shorter', 'formal', 'friendly'] as const;

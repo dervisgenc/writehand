@@ -4,11 +4,13 @@ import {
   type ErrorCode,
   type RefinementKind,
   type TargetLanguage,
+  type TextPart,
 } from '@writehand/contracts';
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue';
 
 import { useUiText } from '../i18n';
 import { languageLabel } from '../languages';
+import { useResultPart } from '../result-part';
 import type { PanelView } from '../view-model';
 import AppIcon from './AppIcon.vue';
 import type { IconName } from './icons';
@@ -25,8 +27,9 @@ const emit = defineEmits<{
   expand: [];
   'submit-instruction': [text: string];
   'translate-to': [language: TargetLanguage];
-  refine: [kind: RefinementKind];
-  'refine-custom': [instruction: string];
+  /** With `part`, only that part of the result changes. */
+  refine: [kind: RefinementKind, part: TextPart | null];
+  'refine-custom': [instruction: string, part: TextPart | null];
   'preview-change': [text: string];
   apply: [];
   copy: [];
@@ -37,6 +40,12 @@ const emit = defineEmits<{
 
 const text = useUiText();
 const titleId = useId();
+const {
+  part: selectedPart,
+  text: selectedText,
+  select: selectPart,
+  clear: clearPart,
+} = useResultPart(() => props.view.preview);
 const instructionId = useId();
 const instructionField = useTemplateRef<HTMLTextAreaElement>('instructionField');
 const instruction = ref(props.view.source.instruction);
@@ -284,14 +293,18 @@ function onEscape(event: KeyboardEvent): void {
         :text="view.preview.text"
         :label="text.preview.title"
         :disabled="view.apply.isApplying"
+        :part="selectedPart"
         @change="emit('preview-change', $event)"
+        @part-change="selectPart"
       />
       <RefineBar
         v-if="view.refine.available || isPreparing"
         :rich="view.refine.rich"
         :disabled="!view.refine.available"
-        @refine="emit('refine', $event)"
-        @refine-custom="emit('refine-custom', $event)"
+        :part="selectedText"
+        @refine="emit('refine', $event, selectedPart)"
+        @refine-custom="emit('refine-custom', $event, selectedPart)"
+        @clear-part="clearPart"
       />
       <p v-if="view.apply.blocker !== null && view.apply.canCopy" class="ew-muted">
         {{ text.errors[view.apply.blocker] }}

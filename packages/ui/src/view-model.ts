@@ -6,6 +6,7 @@ import type {
   TargetLanguage,
   Operation,
   SourceOrigin,
+  TextPart,
   Tone,
 } from '@writehand/contracts';
 
@@ -97,6 +98,8 @@ export interface PreviewView {
   readonly sample: boolean;
   readonly stale: boolean;
   readonly unchanged: boolean;
+  /** Where the text of a change to one part now is; the preview keeps it selected. */
+  readonly changedPart: TextPart | null;
 }
 
 export interface ApplyView {

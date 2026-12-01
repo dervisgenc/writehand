@@ -169,6 +169,10 @@ export const tr: ExtensionText = {
       customLabel: 'Sonuçta yapılacak değişiklik',
       customPlaceholder: 'Başka bir değişiklik isteyin, ör. son paragrafı kaldır',
       customSubmit: 'Değişikliği uygula',
+      partLabel: 'Yalnızca bu kısım değişir:',
+      partClear: 'Tüm sonuç',
+      partPlaceholder: 'Bu kısımda ne değişsin?',
+      partHint: 'Yalnızca bir kısmı değiştirmek için sonuçta o kısmı seçin.',
     },
     apply: {
       scopeLabel: 'Değişecek bölüm',

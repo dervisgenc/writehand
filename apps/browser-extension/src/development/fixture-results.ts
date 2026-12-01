@@ -36,11 +36,14 @@ const REFINED_TEXTS = {
   chart:
     'Merhaba,\n\nÇeyrek satışları:\n\n```chart\n{"title":"Satışlar","unit":"k€","data":[{"label":"Ç1","value":120},{"label":"Ç2","value":135}]}\n```\n\nSaygılarımla',
   other: 'Merhaba,\n\nKısaca: yarın görüşebiliriz.\n\nSaygılarımla',
+  /** Replaces only the selected part; the session puts it in place. */
+  part: 'perşembe öğleden sonra',
 } as const;
 
 function sampleText(action: PreparedAction): string {
   const refinement = action.refinement?.instruction;
   if (refinement === undefined) return SAMPLE_TEXTS[action.operation];
+  if (action.refinement?.part !== undefined) return REFINED_TEXTS.part;
   if (refinement === REFINEMENT_INSTRUCTIONS.table) return REFINED_TEXTS.table;
   if (refinement === REFINEMENT_INSTRUCTIONS.list) return REFINED_TEXTS.list;
   if (refinement === REFINEMENT_INSTRUCTIONS.chart) return REFINED_TEXTS.chart;

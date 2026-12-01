@@ -11,6 +11,10 @@ const MODEL = { id: 'sample-model', label: 'Sample model (no AI)' };
 export const SAMPLE_TABLE = '| Day | Time |\n| --- | --- |\n| Thursday | 14:00 |\n| Friday | 10:00 |';
 
 function sampleText(input: AiInput): string {
+  if (input.refinement?.part !== undefined) {
+    // Replaces only the selected part; the session puts it in place.
+    return `${input.refinement.part} (refined sample)`;
+  }
   if (input.refinement !== null) {
     return /table/i.test(input.refinement.instruction)
       ? `Sample schedule:\n\n${SAMPLE_TABLE}`

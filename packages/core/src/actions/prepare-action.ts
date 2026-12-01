@@ -4,10 +4,12 @@ import {
   isInstructionOperation,
   MAX_REFINEMENT_LENGTH,
   ok,
+  partOf,
   type AppError,
   type PreparedAction,
   type Refinement,
   type Result,
+  type TextPart,
 } from '@writehand/contracts';
 
 import type { Clock, IdGenerator } from '../dependencies';
@@ -28,6 +30,19 @@ export interface PrepareActionDependencies {
   readonly ids: IdGenerator;
 }
 
+/** A selected part must be a trimmed, non-empty part of the result it belongs to. */
+function isPartOf(text: string, part: TextPart | undefined): boolean {
+  if (part === undefined) return true;
+  const trimmed = partOf(text, part.start, part.end);
+  return (
+    Number.isInteger(part.start) &&
+    Number.isInteger(part.end) &&
+    trimmed !== null &&
+    trimmed.start === part.start &&
+    trimmed.end === part.end
+  );
+}
+
 /**
  * Validates the input and produces an immutable action record. Builds no UI text, reads
  * no DOM and writes no storage. Fields the operation does not use (target language for
@@ -45,7 +60,11 @@ export function prepareAction(
     if (instruction === '' || instruction.length > MAX_REFINEMENT_LENGTH) {
       errors.push(appError('SOURCE_EMPTY', { field: 'instruction' }));
     }
-    if (refinement.previous.trim() === '' || refinement.previous.length > ACTION_LIMITS.maxPreviewLength) {
+    if (
+      refinement.previous.trim() === '' ||
+      refinement.previous.length > ACTION_LIMITS.maxPreviewLength ||
+      !isPartOf(refinement.previous, refinement.part)
+    ) {
       errors.push(appError('RESULT_INVALID', { field: 'preview' }));
     }
   }
@@ -75,7 +94,13 @@ export function prepareAction(
       refinement:
         refinement === null
           ? null
-          : { instruction: refinement.instruction.trim(), previous: refinement.previous },
+          : {
+              instruction: refinement.instruction.trim(),
+              previous: refinement.previous,
+              ...(refinement.part === undefined
+                ? {}
+                : { part: { start: refinement.part.start, end: refinement.part.end } }),
+            },
       createdAt: dependencies.clock.now(),
     }),
   );

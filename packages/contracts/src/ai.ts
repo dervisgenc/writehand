@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { MAX_REFINEMENT_LENGTH, OPERATIONS, TONES, type PreparedAction } from './actions';
+import { MAX_REFINEMENT_LENGTH, OPERATIONS, TONES, type PreparedAction, type Refinement } from './actions';
 import { API_PROVIDERS } from './api-providers';
 import { ERROR_CODES } from './errors';
 import { compareVersions } from './host';
@@ -65,6 +65,13 @@ export const aiInputSchema = z
       .object({
         instruction: z.string().trim().min(1).max(MAX_REFINEMENT_LENGTH),
         previous: z.string().min(1).max(30_000),
+        /**
+         * The part of `previous` to change, when the user selected one; the answer is its
+         * replacement. Left out for a change to the whole result, so a helper app from before it
+         * (0.3.x) still accepts that; given one, such a helper app answers `AI_VERSION_MISMATCH`
+         * rather than rework the whole result, and the user is asked to update it.
+         */
+        part: z.string().trim().min(1).max(30_000).optional(),
       })
       .strict()
       .nullable(),
@@ -143,6 +150,17 @@ export function outputFormatFor(action: PreparedAction): OutputFormat {
     : 'rich';
 }
 
+/** The model gets the selected part as text; its position stays with the action. */
+function refinementInput(refinement: Refinement | null): AiInput['refinement'] {
+  if (refinement === null) return null;
+  const { instruction, previous, part } = refinement;
+  return {
+    instruction,
+    previous,
+    ...(part === undefined ? {} : { part: previous.slice(part.start, part.end) }),
+  };
+}
+
 export function toAiInput(action: PreparedAction, preferences: AiPreferences): AiInput {
   const operationInstructions = preferences.operationInstructions[action.operation]
     .trim()
@@ -157,7 +175,7 @@ export function toAiInput(action: PreparedAction, preferences: AiPreferences): A
     standingInstructions: preferences.standingInstructions.trim().slice(0, MAX_WRITING_INSTRUCTIONS),
     ...(operationInstructions === '' ? {} : { operationInstructions }),
     format: outputFormatFor(action),
-    refinement: action.refinement,
+    refinement: refinementInput(action.refinement),
     messages:
       action.context?.messages.map((message) => ({
         text: message.text,
