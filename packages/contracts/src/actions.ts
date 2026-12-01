@@ -84,8 +84,10 @@ export const REFINEMENT_INSTRUCTIONS: Readonly<Record<RefinementKind, string>> =
     'Add a bar chart (a ```chart block) that visualises the numbers already in the text, where it fits best. Use only numbers that appear in the text. If there are fewer than two comparable numbers, leave the text unchanged.',
   shorter:
     'Make it noticeably shorter and more concise while keeping every important fact, request and date.',
-  formal: 'Make the tone more formal and professional.',
-  friendly: 'Make the tone warmer and friendlier while staying professional.',
+  formal:
+    'Rewrite it in a clearly more formal and professional register, as in official business correspondence: the formal form of address, a formal greeting and closing in the language of the text, precise vocabulary and complete sentences, with no contractions, colloquialisms or emoji. Keep every fact, request and date.',
+  friendly:
+    'Rewrite it in a noticeably warmer and friendlier tone while staying professional and well written. Keep every fact, request and date.',
 };
 
 /**

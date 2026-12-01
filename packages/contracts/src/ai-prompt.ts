@@ -12,20 +12,33 @@ export interface TaskPrompt {
   readonly user: string;
 }
 
+/** What each tone means. The examples only illustrate conventions; the output language sets them. */
 const TONES: Record<AiInput['tone'], string> = {
-  neutral: 'neutral: clear, polite and natural business tone',
-  formal: 'formal: courteous, professional and respectful; no slang or emoji',
-  friendly: 'friendly: warm and personable while staying professional',
+  neutral:
+    'clear, courteous and professional, as in everyday business correspondence; natural rather than stiff, and never casual or slangy',
+  formal: [
+    'the polished, respectful register of official business correspondence.',
+    'Use complete, carefully built sentences and precise, elevated vocabulary; no contractions, slang, colloquialisms, emoji or exclamation marks.',
+    'Use the output language’s formal form of address and its conventional formal greeting and closing (for example "Sayın …" and "Saygılarımla" in Turkish, "Dear …" and "Kind regards" in English, "Sie" and "Mit freundlichen Grüßen" in German).',
+    'Phrase requests politely and with tact, and state positions in measured, objective terms',
+  ].join(' '),
+  friendly:
+    'warm and personable while staying professional and well written; natural, conversational phrasing with a cordial greeting and closing',
 };
 
 const TASKS: Record<AiInput['operation'], string> = {
   revise: [
-    'Improve the text in <source>: fix grammar, spelling and punctuation, and make it clearer and more fluent.',
-    'Keep its meaning, facts, language and roughly its length and structure. If it is already good, change little.',
+    'Edit the text in <source> into polished, well-constructed correspondence.',
+    'Go beyond surface corrections: besides grammar, spelling and punctuation, improve word choice, sentence structure, flow and paragraphing wherever that makes the text clearer, more precise or more professional. Rephrase, combine or split sentences, put the points in a logical order, and replace vague, colloquial or repetitive wording with precise expressions. A result that differs from <source> in only a few words is not enough unless <source> is already excellent.',
+    'Keep the author’s intent, every fact, request and commitment, and the point of view; add no new content. The length may change where the text needs it.',
+    'Adapt an existing greeting and closing to the tone and to the conventions of the output language, but do not add ones the text does not have. If <source> is only part of an email, such as a sentence or a passage, return a drop-in replacement for that part.',
+    'When <conversation> is present, use it to understand the situation, the recipient and the terms already in use, so that the text fits the conversation it is written into.',
   ].join(' '),
   translate: [
-    'Translate the text in <source> into the language given as output_language, and polish it as you translate: fix grammar, spelling and punctuation, and make awkward or unclear wording read naturally in that language.',
-    'Preserve meaning, facts, tone, names, numbers and structure (paragraphs, lists, tables). Do not add or omit content.',
+    'Translate the text in <source> into the language given as output_language as a professional translator and editor would: write what a skilled native writer of that language would write, not a word-for-word rendering.',
+    'Improve the text as you translate it: correct its grammar, spelling and punctuation errors instead of carrying them over, and turn awkward, unclear or clumsy wording into clear, precise and idiomatic phrasing.',
+    'Preserve the meaning, facts, intent, names, numbers and structure (paragraphs, lists, tables). Do not add or omit content.',
+    'Translate only <source>; when <conversation> is present, use it as background for the situation and the terms already in use.',
   ].join(' '),
   reply: [
     'Write a reply to the message marked reply_target="true" in <conversation>, following <instruction>.',
@@ -44,28 +57,55 @@ const WRITING_INTENT = [
   '- Write from the user’s perspective to the intended recipient. Express the intended request, proposal, decision or question directly in the email; do not restate the writing directions or ask the recipient to carry them out.',
   '- When email prose is supplied, improve its wording while preserving its purpose, facts and stance. When directions accompany prose, apply them to that prose. Preserve who is responsible for each action and the stated degree of certainty or commitment.',
   '- Resolve references and participant roles from the available context. Do not infer the user’s or recipient’s identity from a quoted sender alone. Use a neutral greeting when the recipient is unclear.',
-  '- Produce concise, natural correspondence focused on the user’s purpose. Include background only when it helps the recipient understand or act on the email.',
+  '- Turn notes and rough text into complete, well-formed correspondence focused on the user’s purpose: say what the recipient needs to know fully and courteously, without padding. Include background only when it helps the recipient understand or act on the email.',
 ].join('\n');
+
+/** The standard every new text meets; a refinement changes only what it asks for. */
+const WRITING_QUALITY = [
+  '# Writing quality',
+  'Write as an experienced professional writer and editor who is a native speaker of the output language.',
+  '- In a whole email, make the purpose clear early, give the details in a logical order with one main idea per paragraph, and end with a clear request, next step or courteous closing line where the email needs one.',
+  '- Choose precise, specific words and varied, well-formed sentences. Remove filler, redundancy, clichés and vague phrases.',
+  '- Write idiomatically, following the output language’s own conventions for greetings, closings, politeness formulas and forms of address. Never carry over the sentence structure or idioms of another language.',
+  '- Keep the register consistent from the greeting to the closing.',
+].join('\n');
+
+/** An explicit request comes before every language the text or the conversation suggests. */
+const EXPLICIT_LANGUAGE = [
+  '1. An explicit output-language request in <instruction>. Writing the instruction in a language does not by itself request that output language.',
+  '2. An explicit output-language preference in <operation_preferences>, then in <standing_preferences>. The language of the preferences alone does not set the output language.',
+];
+
+const CONVERSATION_LANGUAGE =
+  'The language of the main authored text of the reply_target message in <conversation>; if there is no reply_target, or its text is too short or ambiguous, use the language of the relevant conversation. Ignore quoted older messages, signatures, disclaimers and mail-header labels when identifying that language.';
+
+const CONSISTENT_LANGUAGE =
+  'Use the selected language consistently throughout, including the greeting and closing. Distinguish the language used to give directions from the language required for the correspondence. Do not infer the output language from names or the interface language.';
 
 /** Only the active task's language rules are sent, so refinements cannot conflict with the original task. */
 function languageRules(input: AiInput): string {
   if (input.refinement !== null) {
     return 'Keep the language of <previous_result> unless <refinement> explicitly requests a different output language. The language used to describe a change is not itself a translation request.';
   }
-  if (input.operation === 'revise') {
-    return 'Keep the language of <source> unless <instruction> or <operation_preferences> explicitly request another output language.';
-  }
   if (input.operation === 'translate') {
     return 'Write in output_language unless <instruction> explicitly requests another output language.';
   }
+  if (input.operation === 'revise') {
+    return [
+      'Choose the output language in this order:',
+      ...EXPLICIT_LANGUAGE,
+      input.messages.length > 0
+        ? `3. ${CONVERSATION_LANGUAGE} The text is written into this conversation: when <source> is in another language, translate it into the conversation’s language as you revise it.`
+        : '3. The language of <source>.',
+      CONSISTENT_LANGUAGE,
+    ].join('\n');
+  }
   return [
     'Choose the output language in this order:',
-    '1. An explicit output-language request in <instruction>. Writing the instruction in a language does not by itself request that output language.',
-    '2. An explicit output-language preference in <operation_preferences>, then in <standing_preferences>. The language of the preferences alone does not set the output language.',
-    '3. The language of the main authored text of the reply_target message in <conversation>; if it is too short or ambiguous, use the surrounding conversation. Ignore quoted older messages, signatures, disclaimers and mail-header labels when identifying that language.',
-    '4. If no reply_target is supplied but <conversation> is present, use the language of the relevant conversation.',
-    '5. Without usable conversation text, use the language of <draft>, then the email text or notes in <instruction>.',
-    'Use the selected language consistently throughout the email, including the greeting and closing. Distinguish the language used to give directions from the language required for the correspondence. Do not infer the output language from names or the interface language.',
+    ...EXPLICIT_LANGUAGE,
+    `3. ${CONVERSATION_LANGUAGE}`,
+    '4. Without usable conversation text, use the language of <draft>, then the email text or notes in <instruction>.',
+    CONSISTENT_LANGUAGE,
   ].join('\n');
 }
 
@@ -124,6 +164,7 @@ function systemPrompt(input: AiInput): string {
     ...(input.refinement === null && (input.operation === 'reply' || input.operation === 'compose')
       ? ['', WRITING_INTENT]
       : []),
+    ...(input.refinement === null ? ['', WRITING_QUALITY] : []),
     '',
     '# Content',
     '- Keep names, numbers, amounts, dates, times, links and email addresses as given. You may correct their spelling or punctuation, but never reinterpret them (for example, do not turn "at 3" into "15:00").',
@@ -137,8 +178,8 @@ function systemPrompt(input: AiInput): string {
     '',
     '# Tone',
     input.toneChosen === true
-      ? `The user chose this tone for this request: use the ${TONES[input.tone]}.`
-      : `Use the ${TONES[input.tone]}.`,
+      ? `The user chose the ${input.tone} tone for this request: ${TONES[input.tone]}.`
+      : `Use the ${input.tone} tone: ${TONES[input.tone]}.`,
     '',
     USER_INSTRUCTIONS,
     '',

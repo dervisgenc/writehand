@@ -11,7 +11,10 @@ import { isPreviewCurrent, isSessionBusy, type SessionState } from './session-st
  */
 export interface SessionCapabilities {
   readonly isBusy: boolean;
+  /** The conversation is read and sent as context when it is ready. */
   readonly usesContext: boolean;
+  /** Without a ready context nothing is prepared (a reply). */
+  readonly requiresContext: boolean;
   readonly prepareBlocker: AppError | null;
   readonly applyTarget: ApplyTarget | null;
   readonly applyBlocker: AppError | null;
@@ -26,8 +29,16 @@ export interface CapabilityOptions {
   readonly processingAvailable: boolean;
 }
 
+/**
+ * A reply cannot be written without the conversation. Revision and translation use it as
+ * background when it can be read and otherwise work on the text alone.
+ */
+function requiresConversationContext(state: SessionState): boolean {
+  return state.form.operation === 'reply';
+}
+
 export function usesConversationContext(state: SessionState): boolean {
-  return state.form.operation === 'reply' || state.form.useConversation;
+  return requiresConversationContext(state) || state.form.useConversation;
 }
 
 function prepareBlocker(state: SessionState, options: CapabilityOptions): AppError | null {
@@ -35,10 +46,11 @@ function prepareBlocker(state: SessionState, options: CapabilityOptions): AppErr
     return appError('PROCESSING_UNAVAILABLE');
   }
   if (usesConversationContext(state)) {
+    // A context that is out of date is read again rather than sent.
     if (state.contextStale) {
       return appError('CONTEXT_STALE', { field: 'context' });
     }
-    if (state.contextError !== null) {
+    if (state.contextError !== null && requiresConversationContext(state)) {
       return state.contextError;
     }
   }
@@ -53,6 +65,7 @@ export function deriveCapabilities(state: SessionState, options: CapabilityOptio
   return {
     isBusy,
     usesContext: usesConversationContext(state),
+    requiresContext: requiresConversationContext(state),
     prepareBlocker: isBusy ? null : prepareBlocker(state, options),
     applyTarget: effectiveApplyTarget(state),
     applyBlocker: apply.ok ? null : apply.error,
