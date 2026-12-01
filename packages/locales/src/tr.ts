@@ -323,20 +323,59 @@ export const tr: ExtensionText = {
     languagesTitle: 'Diller',
     languagesDescription: 'Arayüz dili, çeviri dili ve Çevir menüsündeki diller.',
     instructionsTitle: 'Kalıcı talimat',
-    instructionsDescription:
-      'Her yazma, yanıt, düzeltme ve çeviri isteğine eklenir. O anki talimatınız bununla çelişirse o anki talimat geçerli olur.',
+    instructionsDescription: `Genel talimat her yazma, yanıt, düzeltme ve çeviri isteğine, bir işleme özel talimat yalnızca o işleme eklenir. Talimatlarınız ${PRODUCT_NAME} uygulamasının varsayılan davranışının önüne geçer: örneğin Çevir için “Birebir çevir; metni düzeltme.” yazarsanız metin düzeltilmez. Çelişkide işleme özel talimat genel talimattan, o anki talimatınız da ikisinden önce gelir.`,
+    instructionScope: 'Uygulandığı işlem',
+    instructionScopeGeneral: 'Tüm işlemler',
+    instructionScopeFilled: '(talimat var)',
     instructionsLabel: 'Yazım tercihleriniz',
-    instructionsPlaceholder:
-      'Örneğin: Kurumsal ve resmi bir dil kullan. Kısa paragraflar yaz. Hitapta “Sayın” kullan, “Saygılarımla” ile bitir.',
+    instructionsPlaceholder: {
+      general:
+        'Örneğin: Kurumsal ve resmi bir dil kullan. Kısa paragraflar yaz. Hitapta “Sayın” kullan, “Saygılarımla” ile bitir.',
+      revise: 'Örneğin: Yalnızca yazım ve noktalama hatalarını düzelt; cümle yapımı koru.',
+      translate: 'Örneğin: Birebir çevir, metni düzeltme. Ürün adlarını çevirme.',
+      reply: 'Örneğin: Yanıtı üç cümleyi geçirme. Gönderenin her sorusunu ayrı ayrı yanıtla.',
+      compose: 'Örneğin: Amacı ilk cümlede belirt. Sonunda net bir sonraki adım öner.',
+    },
     instructionsExamplesLabel: 'Hızlı ekle',
-    instructionsExamples: [
-      'Kurumsal ve resmi bir dil kullan.',
-      'Kısa ve net yaz; gereksiz giriş cümlesi kullanma.',
-      'Samimi ama profesyonel bir dil kullan.',
-      'E-postayı “Saygılarımla” ile bitir.',
-      'Teknik terimleri açıklamadan kullanma.',
-    ],
+    instructionsExamples: {
+      general: [
+        'Kurumsal ve resmi bir dil kullan.',
+        'Kısa ve net yaz; gereksiz giriş cümlesi kullanma.',
+        'Samimi ama profesyonel bir dil kullan.',
+        'E-postayı “Saygılarımla” ile bitir.',
+        'Teknik terimleri açıklamadan kullanma.',
+      ],
+      revise: [
+        'Yalnızca yazım ve noktalama hatalarını düzelt.',
+        'Metni daha kısa ve net hale getir.',
+        'Cümle yapımı mümkün olduğunca koru.',
+      ],
+      translate: [
+        'Birebir çevir; metni düzeltme.',
+        'Ürün ve şirket adlarını çevirme.',
+        'Hedef dilde doğal ve akıcı bir üslup kullan.',
+      ],
+      reply: [
+        'Yanıtı kısa tut; en fazla üç cümle yaz.',
+        'Gönderenin her sorusunu ayrı ayrı yanıtla.',
+        'Yanıta teşekkür ederek başla.',
+      ],
+      compose: [
+        'Amacı ilk cümlede belirt.',
+        'Sonunda net bir sonraki adım öner.',
+        'Ana noktaları madde işaretleriyle özetle.',
+      ],
+    },
     instructionsCount: (count, limit) => `${count}/${limit}`,
+    textStyleTitle: 'Yazı biçimi',
+    textStyleDescription:
+      'Sonuçlar taslağa bu yazı tipi ve boyutla yazılır; alıntılanan e-postanın veya yapıştırılan metnin biçimini almaz. Kopyalanan sonuçlar da bu biçimi taşır. Bir cümlenin seçili parçasını değiştirdiğinizde cümle kendi biçimini korur.',
+    textFont: 'Yazı tipi',
+    textFontDraft: 'Taslaktaki biçime uy',
+    textFontDraftHint:
+      'Yazı tipi belirlenmez; metin yazıldığı yerin biçimini alır. Alıntılanan bir e-postanın yanında o e-postanın yazı tipiyle görünebilir.',
+    textSize: 'Boyut',
+    textStyleSample: 'Merhaba Ayşe, perşembe 14:00 benim için uygun. Görüşmek üzere.',
     tone: 'Varsayılan ton',
     theme: 'Tema',
     themes: { system: 'Otomatik (e-posta sayfasıyla aynı)', light: 'Açık', dark: 'Koyu' },

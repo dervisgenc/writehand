@@ -7,6 +7,7 @@ import {
   settingsV1Schema,
   settingsV2Schema,
   settingsV3Schema,
+  settingsV4Schema,
   type Settings,
   type SettingsChanges,
   type StorageArea,
@@ -83,7 +84,9 @@ export function parseStoredSettings(raw: unknown): StoredSettings {
     return { settings: parsed.data, issue: null, writable: true };
   }
   if (
-    [settingsV1Schema, settingsV2Schema, settingsV3Schema].some((schema) => schema.safeParse(raw).success)
+    [settingsV1Schema, settingsV2Schema, settingsV3Schema, settingsV4Schema].some(
+      (schema) => schema.safeParse(raw).success,
+    )
   ) {
     // Every field of older versions is still valid in the current one; new fields get their defaults.
     return { settings: salvage(raw), issue: 'migrated', writable: true };

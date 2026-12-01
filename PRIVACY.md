@@ -14,7 +14,7 @@ When you select **Write reply**, **Write**, **Revise** or **Translate**, Writeha
 
 - the text you selected or typed, and your instruction;
 - the messages you chose as context (sender name, subject, displayed date and message text), which you can review, edit or remove before sending;
-- your options (target language, tone) and your standing writing instructions from the settings.
+- your options (target language, tone) and your standing writing instructions from the settings: the general one and the one for the chosen operation.
 
 With an API key, the extension sends this request from your browser directly to the provider. With the ChatGPT or Claude plan, it goes from the extension to the helper app on your computer and from there directly to the provider:
 
@@ -27,6 +27,8 @@ With an API key, the extension sends this request from your browser directly to 
 
 How the provider processes and retains your request is governed by its own terms and by your account settings with that provider.
 
+When you revise or translate text that belongs to a conversation, such as your reply draft, that conversation is included as context by default, so that the result fits it and is written in its language. In the panel you can review it or turn off **Also use the conversation** before sending; the **Revise** and **Translate** buttons on the draft send it right away. If the conversation cannot be read, only your text is sent.
+
 Nothing is sent when you only open or read an email. To suggest context, the extension keeps the emails you open in memory while the Outlook or Gmail tab is open; they are never written to disk and are discarded when the tab is closed or reloaded.
 
 If a reply draft is already open and its earlier conversation was not captured, a recognized quote inside that draft can provide context instead. In Gmail, when you reply from the message list without opening the email, Gmail hides the earlier message behind the draft's "•••" button; when you start writing the reply with Writehand, it presses that button so Gmail shows the earlier message in your draft, as it would if you pressed it yourself, and uses it as context. It is shown as partial context for review; the editable draft and the signature before the quote are excluded from that conversation context. It is sent only when you request generation, under the same rules as other selected context.
@@ -35,7 +37,7 @@ Writehand never sends email. Results are shown as a preview first and are writte
 
 ### Settings
 
-Your preferences (interface language, translation languages, tone, standing instructions, theme, and where you dragged the **Draft reply** button) and your connection choice (method, API key provider and model) are stored in your browser's extension storage on your device. They are not synchronized or sent anywhere.
+Your preferences (interface language, translation languages, tone, standing instructions, text style, theme, and where you dragged the **Draft reply** button) and your connection choice (method, API key provider and model) are stored in your browser's extension storage on your device. They are not synchronized or sent anywhere.
 
 ### Sign-in details and API keys
 

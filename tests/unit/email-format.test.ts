@@ -99,3 +99,30 @@ describe('Email Markdown parsing', () => {
     expect(html('# Özet\n---\nMetin')).toBe('<div><b>Özet</b></div><div><br></div><div>Metin</div>');
   });
 });
+
+describe('Email HTML in a font', () => {
+  const font = { family: "'Segoe UI', Arial, sans-serif", sizePt: 11 };
+  const declarations = 'font-family:&#39;Segoe UI&#39;, Arial, sans-serif;font-size:11pt';
+  const styled = (markdown: string) => renderEmailHtml(parseEmailMarkdown(markdown), { locale: 'tr', font });
+
+  it('puts the font on the text of every line, where it survives the browser merging the first line into its surroundings', () => {
+    expect(styled('Merhaba **Ayşe**,\n\nTeşekkürler.')).toBe(
+      `<div><span style="${declarations}">Merhaba <b>Ayşe</b>,</span></div><div><br></div>` +
+        `<div><span style="${declarations}">Teşekkürler.</span></div>`,
+    );
+  });
+
+  it('puts the font on lists, table cells and chart text', () => {
+    expect(styled('- bir\n- iki')).toBe(
+      `<ul style="margin-top:0;margin-bottom:0;${declarations}"><li>bir</li><li>iki</li></ul>`,
+    );
+    const table = styled('| Ürün | Fiyat |\n| --- | --- |\n| A | 10 |');
+    expect(table.match(/<t[hd] style="[^"]*font-size:11pt"/g)).toHaveLength(4);
+
+    const chart = styled(
+      '```chart\n{"title":"Satış","data":[{"label":"Ç1","value":1},{"label":"Ç2","value":2}]}\n```',
+    );
+    expect(chart).toContain(`<div><span style="${declarations}"><b>Satış</b></span></div>`);
+    expect(chart.match(/<td style="[^"]*font-size:11pt">/g)).toHaveLength(4);
+  });
+});

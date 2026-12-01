@@ -18,4 +18,5 @@ export * from './result';
 export * from './runtime-messages';
 export * from './settings';
 export * from './storage';
+export * from './text-style';
 export * from './text-processor';

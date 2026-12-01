@@ -61,7 +61,13 @@ export async function createExtensionSession(options: ExtensionSessionOptions): 
   );
   const history = createMessageHistory({ connector, isEnabled: () => siteEnabled.value });
   const actions = createActionController({ store, connector, processor, history, clock: systemClock, ids });
-  const applier = createApplyController({ store, connector, ids, copyText });
+  const applier = createApplyController({
+    store,
+    connector,
+    ids,
+    copyText,
+    textStyle: () => settings.value.textStyle,
+  });
   const panel = createPanelController({ store, connector, actions, ids, settings: () => settings.value });
   const stopHistory = history.subscribe((snapshot) => actions.threadCaptured(snapshot));
   const session = {

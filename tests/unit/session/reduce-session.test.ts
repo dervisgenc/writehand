@@ -1,6 +1,7 @@
 import { appError, DEFAULT_CONTEXT_SELECTION } from '@writehand/contracts';
 import {
   buildContext,
+  createSession,
   deriveCapabilities,
   reduceSession,
   validateApply,
@@ -302,6 +303,53 @@ describe('reduceSession — external changes', () => {
     ]);
 
     expect(state.threadSnapshot).toBeNull();
+  });
+});
+
+describe('Conversation context for revision and translation', () => {
+  it('uses the conversation by default only when the work belongs to one', () => {
+    expect(newSession().form.useConversation).toBe(true);
+    expect(
+      createSession({ sessionId: 's2', thread: null, defaults: { targetLanguage: 'en', tone: 'neutral' } })
+        .form.useConversation,
+    ).toBe(false);
+  });
+
+  it('lets revision and translation go ahead without a usable conversation, while a reply waits for one', () => {
+    const unusable = reduceAll(newSession(), [
+      { type: 'form-changed', changes: { sourceText: 'toplantı yarın olsun mu' } },
+      {
+        type: 'context-built',
+        context: { ok: false, error: appError('CONTEXT_REQUIRED', { field: 'context' }) },
+      },
+    ]);
+    for (const operation of ['revise', 'translate'] as const) {
+      const state = reduceSession(unusable, { type: 'form-changed', changes: { operation } });
+      expect(capabilities(state)).toMatchObject({
+        usesContext: true,
+        requiresContext: false,
+        prepareBlocker: null,
+      });
+    }
+    const reply = reduceSession(unusable, { type: 'form-changed', changes: { operation: 'reply' } });
+    expect(capabilities(reply)).toMatchObject({
+      requiresContext: true,
+      prepareBlocker: expect.objectContaining({ code: 'CONTEXT_REQUIRED' }),
+    });
+  });
+
+  it('still asks for the conversation to be read again when it changed, rather than send it out of date', () => {
+    const state = reduceAll(newSession(), [
+      { type: 'read-started', operationId: 'r1', subject: 'thread' },
+      {
+        type: 'thread-read',
+        operationId: 'r1',
+        snapshot: meetingThread(),
+        context: { ok: false, error: appError('CONTEXT_REQUIRED') },
+      },
+      { type: 'mail-event', event: { type: 'thread-content-changed', threadRef: threadA } },
+    ]);
+    expect(capabilities(state).prepareBlocker).toMatchObject({ code: 'CONTEXT_STALE' });
   });
 });
 

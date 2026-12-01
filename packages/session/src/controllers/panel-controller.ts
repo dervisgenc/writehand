@@ -121,8 +121,9 @@ export function createPanelController(deps: PanelControllerDependencies): PanelC
   };
 
   /**
-   * Reads the conversation when the user asks for it (reply or "Also use the conversation").
-   * A read cannot start while the session is busy, so this is called after the draft is read.
+   * Reads the conversation when the work uses it: a reply, or "Also use the conversation", which
+   * is on by default for work that belongs to a conversation. A read cannot start while the
+   * session is busy, so this is called after the draft is read.
    */
   const readThreadIfNeeded = async () => {
     const state = store.getState();

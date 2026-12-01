@@ -19,6 +19,7 @@ export interface ActionDraft {
   readonly instruction: string;
   readonly targetLanguage: TargetLanguage | null;
   readonly tone: Tone;
+  readonly toneChosen: boolean;
   readonly context: ContextSnapshot | null;
   readonly target: ApplyTarget | null;
 }

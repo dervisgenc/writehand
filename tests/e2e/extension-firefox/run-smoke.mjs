@@ -53,7 +53,12 @@ let firefox;
 let bidi;
 const profile = mkdtempSync(join(tmpdir(), 'writehand-firefox-'));
 // The UI language follows the browser language by default; the smoke test asserts the Turkish texts.
-writeFileSync(join(profile, 'user.js'), 'user_pref("intl.accept_languages", "tr-TR, tr");\n');
+// The first tab starts blank: a distribution's home page (Fedora's start page) may still be loading
+// when the test navigates away, and Firefox then never reports that navigation as complete.
+writeFileSync(
+  join(profile, 'user.js'),
+  'user_pref("intl.accept_languages", "tr-TR, tr");\nuser_pref("browser.startup.page", 0);\n',
+);
 
 try {
   if (!(await isServing())) {
@@ -240,6 +245,11 @@ try {
     () => evaluate(`document.querySelector('[data-fixture="reply-editor"] table td')?.textContent ?? ''`),
     'table written to the draft',
   ).catch(() => '');
+  // In the default text style (Aptos, 12 pt = 16 px), not in the formatting around the draft.
+  const font = await evaluate(`(() => {
+    const cell = document.querySelector('[data-fixture="reply-editor"] table td');
+    return cell ? getComputedStyle(cell).fontFamily.split(',')[0] + ' ' + getComputedStyle(cell).fontSize : '';
+  })()`);
   const signatureFirstLine = await evaluate(`document.querySelector('#Signature > div')?.textContent ?? ''`);
   const outcome = await waitFor(
     () =>
@@ -249,12 +259,13 @@ try {
     'write outcome',
   ).catch(() => '');
   record(
-    'The rich result was previewed and written to the draft as a table; the signature stayed intact',
+    'The rich result was previewed and written to the draft as a table in the text style; the signature stayed intact',
     previewTable === 'Lisans' &&
       written === 'Lisans' &&
+      font === 'Aptos 16px' &&
       signatureFirstLine === '--' &&
       outcome.includes('yerleştirildi'),
-    JSON.stringify({ previewTable, written, signatureFirstLine, outcome }),
+    JSON.stringify({ previewTable, written, font, signatureFirstLine, outcome }),
   );
 
   // Gmail: the content script for Gmail runs on its page; a selection in the inline reply is revised.

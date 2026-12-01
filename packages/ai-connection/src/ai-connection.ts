@@ -1,6 +1,7 @@
 import {
   appError,
   err,
+  inputForHelper,
   isHelperMode,
   ok,
   type AiCommand,
@@ -143,7 +144,14 @@ export function createAiConnection(deps: {
     const generation = running.get(generationId);
     if (generation === undefined || generation.abort.signal.aborted) return err(appError('READ_CANCELLED'));
     generation.helper = true;
-    return deps.helper.generate(generationId, input);
+    return deps.helper.generate(generationId, await inputForInstalledHelper(input));
+  }
+
+  /** Asks for the helper app's version only when the input has a field an older one does not know. */
+  async function inputForInstalledHelper(input: AiInput): Promise<AiInput> {
+    if (input.toneChosen === undefined) return input;
+    const info = await deps.helper.info();
+    return inputForHelper(input, info.ok ? info.value.version : null);
   }
 
   async function generateWithApiKey(input: AiInput, signal: AbortSignal) {

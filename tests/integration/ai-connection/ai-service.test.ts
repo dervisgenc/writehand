@@ -10,7 +10,16 @@ import {
   type ApiKeyProvider,
   type HelperClient,
 } from '@writehand/ai-connection';
-import { appError, err, ok, type AiInput, type ApiProvider, type PreparedAction } from '@writehand/contracts';
+import {
+  aiPreferencesFrom,
+  appError,
+  DEFAULT_SETTINGS,
+  err,
+  ok,
+  type AiInput,
+  type ApiProvider,
+  type PreparedAction,
+} from '@writehand/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -146,9 +155,9 @@ describe('AI service of a page without the helper app', () => {
   it('turns a prepared action into a result for the same action, with the standing instructions', async () => {
     const { providers, service } = setup();
     await service.command({ action: 'save-api-key', provider: 'groq', apiKey: 'good-key-123' });
-    const processor = createDirectProcessor(service, async () => ({
-      standingInstructions: 'Always formal.',
-    }));
+    const processor = createDirectProcessor(service, async () =>
+      aiPreferencesFrom({ ...DEFAULT_SETTINGS, writingInstructions: 'Always formal.' }),
+    );
     const action: PreparedAction = {
       requestId: 'r1',
       sessionId: 's1',
@@ -158,6 +167,7 @@ describe('AI service of a page without the helper app', () => {
       instruction: '',
       targetLanguage: null,
       tone: 'neutral',
+      toneChosen: false,
       context: null,
       target: null,
       refinement: null,
@@ -189,6 +199,25 @@ describe('AI service of a page that reaches the helper app', () => {
     expect(providers.groq.generate).not.toHaveBeenCalled();
     const generation = helper.requests.find((request) => request.type === 'AI_GENERATE');
     expect(generation?.payload).toMatchObject({ input });
+  });
+
+  it('tells a helper app that knows it that the user chose the tone, and leaves that out for an older one', async () => {
+    const helper = fakeHelper(helperStatus({ mode: 'chatgpt', ready: true }));
+    const { service } = setup({ helper: helper.client });
+    const chosen: AiInput = { ...input, tone: 'formal', toneChosen: true };
+
+    await service.generate(chosen);
+    helper.state.version = '0.2.0';
+    await service.generate(chosen);
+    await service.generate(input);
+
+    const sent = helper.requests.flatMap((request) =>
+      request.type === 'AI_GENERATE' ? [request.payload.input] : [],
+    );
+    // A 0.2.x helper app rejects a field it does not know; without it, the tone is used as before.
+    expect(sent).toEqual([chosen, { ...input, tone: 'formal' }, input]);
+    // The version is asked for only when the input has such a field.
+    expect(helper.requests.filter((request) => request.type === 'HOST_INFO')).toHaveLength(2);
   });
 
   it("switches the helper app to this page's plan before it generates", async () => {

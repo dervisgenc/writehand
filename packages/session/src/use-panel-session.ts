@@ -115,7 +115,7 @@ export function usePanelSession(deps: PanelSessionDependencies) {
     cancelReload: () => patchUi({ pendingReplace: null }),
     languageChange: (targetLanguage: TargetLanguage) =>
       store.dispatch({ type: 'form-changed', changes: { targetLanguage } }),
-    toneChange: (tone: Tone) => store.dispatch({ type: 'form-changed', changes: { tone } }),
+    toneChange: (tone: Tone) => store.dispatch({ type: 'form-changed', changes: { tone, toneChosen: true } }),
     useConversationChange: panel.setUseConversation,
     contextSelectionChange: actions.setMessageIncluded,
     contextTextChange: actions.setMessageText,

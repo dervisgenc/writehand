@@ -70,7 +70,8 @@ export async function isPortInUse(port) {
  * Starts Firefox with a separate profile and BiDi port.
  * `stop()` closes only the Firefox started with this profile.
  * `systemAccess` lets BiDi run scripts in the extension's own pages (`moz-extension://`); use it
- * only with a throwaway profile, never with one that holds a real sign-in.
+ * only with a throwaway profile, never with one that holds a real sign-in. Firefox 161 and later
+ * also need the `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS` environment variable besides the flag.
  */
 export async function launchFirefox({
   profile,
@@ -91,11 +92,13 @@ export async function launchFirefox({
     ...urls,
   ];
 
+  const systemAccessEnv = systemAccess ? { MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' } : {};
   let child = null;
   if (firefox.kind === 'mac-app') {
-    execFileSync('open', ['-n', '-a', firefox.app, '--args', ...args]);
+    const envArgs = Object.entries(systemAccessEnv).flatMap(([name, value]) => ['--env', `${name}=${value}`]);
+    execFileSync('open', ['-n', '-a', firefox.app, ...envArgs, '--args', ...args]);
   } else {
-    child = spawn(firefox.binary, args, { stdio: 'ignore' });
+    child = spawn(firefox.binary, args, { stdio: 'ignore', env: { ...process.env, ...systemAccessEnv } });
   }
 
   const started = Date.now();

@@ -56,9 +56,11 @@ describe('Settings store', () => {
     expect(stored.issue).toBe('migrated');
     expect(stored.settings).toEqual({
       ...v1,
-      schemaVersion: 4,
+      schemaVersion: 5,
       favoriteLanguages: ['en', 'tr', 'de', 'fr', 'es'],
       writingInstructions: '',
+      operationInstructions: DEFAULT_SETTINGS.operationInstructions,
+      textStyle: DEFAULT_SETTINGS.textStyle,
       checkHelperUpdates: true,
       // Outlook stays off; Gmail, which version 1 did not know, gets its default.
       siteEnabled: { 'outlook-web': false, 'gmail-web': true },
@@ -67,7 +69,12 @@ describe('Settings store', () => {
   });
 
   it('adds the update check preference, turned on, to a version 2 record', async () => {
-    const { checkHelperUpdates: _added, ...v2 } = {
+    const {
+      checkHelperUpdates: _added,
+      operationInstructions: _operations,
+      textStyle: _style,
+      ...v2
+    } = {
       ...DEFAULT_SETTINGS,
       schemaVersion: 2,
       revision: 4,
@@ -80,22 +87,48 @@ describe('Settings store', () => {
     expect(stored.issue).toBe('migrated');
     expect(stored.settings).toEqual({
       ...v2,
-      schemaVersion: 4,
+      schemaVersion: 5,
       checkHelperUpdates: true,
+      operationInstructions: DEFAULT_SETTINGS.operationInstructions,
+      textStyle: DEFAULT_SETTINGS.textStyle,
       siteEnabled: DEFAULT_SETTINGS.siteEnabled,
     });
   });
 
   it('adds the Gmail switch, turned on, to a version 3 record and keeps the Outlook switch', async () => {
-    const v3 = { ...DEFAULT_SETTINGS, schemaVersion: 3, revision: 6, siteEnabled: { 'outlook-web': false } };
+    const { operationInstructions: _operations, textStyle: _style, ...current } = DEFAULT_SETTINGS;
+    const v3 = { ...current, schemaVersion: 3, revision: 6, siteEnabled: { 'outlook-web': false } };
     const area = memoryArea({ [SETTINGS_STORAGE_KEY]: v3 });
     const stored = await createSettingsStore(area).ensureInitialized();
 
     expect(stored.issue).toBe('migrated');
     expect(stored.settings).toEqual({
+      ...DEFAULT_SETTINGS,
       ...v3,
-      schemaVersion: 4,
+      schemaVersion: 5,
       siteEnabled: { 'outlook-web': false, 'gmail-web': true },
+    });
+    expect(area.data[SETTINGS_STORAGE_KEY]).toEqual(stored.settings);
+  });
+
+  it('adds empty operation instructions and the default text style to a version 4 record, keeping its choices', async () => {
+    const { operationInstructions: _operations, textStyle: _style, ...current } = DEFAULT_SETTINGS;
+    const v4 = {
+      ...current,
+      schemaVersion: 4,
+      revision: 3,
+      writingInstructions: 'Kısa yaz.',
+      tone: 'formal',
+    };
+    const area = memoryArea({ [SETTINGS_STORAGE_KEY]: v4 });
+    const stored = await createSettingsStore(area).ensureInitialized();
+
+    expect(stored.issue).toBe('migrated');
+    expect(stored.settings).toEqual({
+      ...v4,
+      schemaVersion: 5,
+      operationInstructions: { revise: '', translate: '', reply: '', compose: '' },
+      textStyle: { font: 'aptos', size: 12 },
     });
     expect(area.data[SETTINGS_STORAGE_KEY]).toEqual(stored.settings);
   });
@@ -106,12 +139,25 @@ describe('Settings store', () => {
       applySettingsChanges(current, 2, { favoriteLanguages: ['en', 'Kurmancî'] }).settings.favoriteLanguages,
     ).toEqual(['en', 'Kurmancî']);
     expect(() => applySettingsChanges(current, 2, { writingInstructions: 'x'.repeat(1001) })).toThrow();
+    const translate = { ...current.operationInstructions, translate: 'x'.repeat(500) };
+    expect(applySettingsChanges(current, 2, { operationInstructions: translate }).settings).toMatchObject({
+      operationInstructions: translate,
+    });
+    expect(() =>
+      applySettingsChanges(current, 2, {
+        operationInstructions: { ...translate, translate: 'x'.repeat(501) },
+      }),
+    ).toThrow();
+    expect(applySettingsChanges(current, 2, { textStyle: null }).settings.textStyle).toBeNull();
+    expect(() =>
+      applySettingsChanges(current, 2, { textStyle: { font: 'arial', size: 13 as 12 } }),
+    ).toThrow();
     expect(() => applySettingsChanges(current, 2, { favoriteLanguages: ['en', 'en'] })).toThrow();
     expect(() => applySettingsChanges(current, 2, { targetLanguage: 'line\nbreak' })).toThrow();
   });
 
   it('leaves a record written with a newer schema intact', async () => {
-    const future = { schemaVersion: 5, revision: 9, somethingNew: true };
+    const future = { schemaVersion: 6, revision: 9, somethingNew: true };
     const area = memoryArea({ [SETTINGS_STORAGE_KEY]: future });
     const store = createSettingsStore(area);
 

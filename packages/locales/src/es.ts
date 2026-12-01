@@ -353,20 +353,60 @@ export const es: ExtensionText = {
     languagesTitle: 'Idiomas',
     languagesDescription: 'Idioma de la interfaz, idioma de traducción e idiomas del menú Traducir.',
     instructionsTitle: 'Instrucciones permanentes',
-    instructionsDescription:
-      'Se añaden a cada solicitud de escribir, responder, corregir y traducir. Si tu indicación para una solicitud las contradice, prevalece esa indicación.',
+    instructionsDescription: `La instrucción general se añade a cada solicitud de escribir, responder, corregir y traducir, y la propia de una acción solo a esa acción. Tus instrucciones prevalecen sobre lo que ${PRODUCT_NAME} hace por defecto: por ejemplo, con “Traduce literalmente; no mejores el texto.” para Traducir, el texto no se corrige. Si se contradicen, la instrucción de la acción prevalece sobre la general, y tu indicación para una solicitud sobre ambas.`,
+    instructionScope: 'Se aplica a',
+    instructionScopeGeneral: 'Todas las acciones',
+    instructionScopeFilled: '(con instrucción)',
     instructionsLabel: 'Tus preferencias de redacción',
-    instructionsPlaceholder:
-      'Por ejemplo: Usa un tono formal y corporativo. Párrafos cortos. Empieza con “Estimado/a” y termina con “Saludos cordiales”.',
+    instructionsPlaceholder: {
+      general:
+        'Por ejemplo: Usa un tono formal y corporativo. Párrafos cortos. Empieza con “Estimado/a” y termina con “Saludos cordiales”.',
+      revise: 'Por ejemplo: Corrige solo la ortografía y la puntuación; mantén la estructura de mis frases.',
+      translate:
+        'Por ejemplo: Traduce literalmente, sin mejorar el texto. No traduzcas los nombres de productos.',
+      reply: 'Por ejemplo: Tres frases como máximo. Contesta por separado cada pregunta del remitente.',
+      compose: 'Por ejemplo: Indica el propósito en la primera frase. Termina con un siguiente paso claro.',
+    },
     instructionsExamplesLabel: 'Añadir rápido',
-    instructionsExamples: [
-      'Usa un tono formal y corporativo.',
-      'Sé breve y directo; evita las frases de relleno al inicio.',
-      'Usa un tono cercano pero profesional.',
-      'Termina el correo con “Saludos cordiales”.',
-      'Evita la jerga salvo que se explique.',
-    ],
+    instructionsExamples: {
+      general: [
+        'Usa un tono formal y corporativo.',
+        'Sé breve y directo; evita las frases de relleno al inicio.',
+        'Usa un tono cercano pero profesional.',
+        'Termina el correo con “Saludos cordiales”.',
+        'Evita la jerga salvo que se explique.',
+      ],
+      revise: [
+        'Corrige solo la ortografía y la puntuación.',
+        'Haz el texto más breve y claro.',
+        'Mantén la estructura de mis frases siempre que sea posible.',
+      ],
+      translate: [
+        'Traduce literalmente; no mejores el texto.',
+        'No traduzcas nombres de productos ni de empresas.',
+        'Usa un estilo natural y fluido en el idioma de destino.',
+      ],
+      reply: [
+        'Responde de forma breve; tres frases como máximo.',
+        'Contesta por separado cada pregunta del remitente.',
+        'Empieza la respuesta dando las gracias.',
+      ],
+      compose: [
+        'Indica el propósito en la primera frase.',
+        'Termina con un siguiente paso claro.',
+        'Resume los puntos clave en una lista con viñetas.',
+      ],
+    },
     instructionsCount: (count, limit) => `${count}/${limit}`,
+    textStyleTitle: 'Estilo del texto',
+    textStyleDescription:
+      'Los resultados se escriben en el borrador con esta fuente y este tamaño, no con el formato del correo citado o del texto pegado. Los resultados copiados también lo conservan. Cuando cambias una parte seleccionada de una frase, la frase conserva su propio formato.',
+    textFont: 'Fuente',
+    textFontDraft: 'Igual que el borrador',
+    textFontDraftHint:
+      'No se aplica ninguna fuente; el texto toma el formato del lugar donde se escribe. Junto a un correo citado, puede aparecer con la fuente de ese correo.',
+    textSize: 'Tamaño',
+    textStyleSample: 'Hola, Ayşe: el jueves a las 14:00 me viene bien. Hasta entonces.',
     tone: 'Tono predeterminado',
     theme: 'Tema',
     themes: { system: 'Automático (igual que tu correo)', light: 'Claro', dark: 'Oscuro' },

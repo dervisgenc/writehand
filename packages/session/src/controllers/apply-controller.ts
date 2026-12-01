@@ -7,6 +7,7 @@ import {
   type ComposerRef,
   type MailConnector,
   type Result,
+  type TextStyle,
 } from '@writehand/contracts';
 import { isSessionBusy, validateApply, validateUndo, type IdGenerator } from '@writehand/core';
 
@@ -18,6 +19,8 @@ export interface ApplyControllerDependencies {
   readonly connector: MailConnector;
   readonly ids: IdGenerator;
   readonly copyText: (content: ClipboardContent) => Promise<Result<void, AppError>>;
+  /** The user's current text style, read at the moment of writing or copying. */
+  readonly textStyle: () => TextStyle | null;
 }
 
 export type BindResult =
@@ -62,7 +65,7 @@ export function createApplyController(deps: ApplyControllerDependencies): ApplyC
         operationId,
         applyOperationId: request.value.applyOperationId,
       });
-      const outcome = await connector.applyText(withRichContent(request.value));
+      const outcome = await connector.applyText(withRichContent(request.value, deps.textStyle()));
       store.dispatch({
         type: 'apply-finished',
         operationId,
@@ -91,7 +94,7 @@ export function createApplyController(deps: ApplyControllerDependencies): ApplyC
       if (preview === null || preview.text.trim().length === 0) {
         return Promise.resolve({ ok: false, error: appError('RESULT_INVALID') });
       }
-      return deps.copyText(clipboardContent(preview.text));
+      return deps.copyText(clipboardContent(preview.text, deps.textStyle()));
     },
 
     async bindComposer(composer, allowReplace) {

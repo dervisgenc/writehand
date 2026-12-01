@@ -1,4 +1,11 @@
-import { aiInputSchema, buildTaskPrompt, DEFAULT_SETTINGS, toAiInput } from '@writehand/contracts';
+import {
+  aiInputSchema,
+  aiPreferencesFrom,
+  buildTaskPrompt,
+  DEFAULT_SETTINGS,
+  toAiInput,
+  type TextStyle,
+} from '@writehand/contracts';
 import { createSession, deriveCapabilities } from '@writehand/core';
 import {
   createActionController,
@@ -11,7 +18,7 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createFixtureProcessor } from '../../../apps/browser-extension/src/development/fixture-results';
-import { body, message, thread, threadB } from '../../fixtures/synthetic-mail/threads';
+import { body, meetingThread, message, thread, threadB } from '../../fixtures/synthetic-mail/threads';
 import { fixedClock, sequentialIds } from '../../unit/test-dependencies';
 import { FakeConnector } from './fake-connector';
 
@@ -28,7 +35,9 @@ function switchToInvoice(connector: FakeConnector) {
   connector.emit({ type: 'active-thread-changed', previous, current: threadB });
 }
 
-function setup(options: { processorDelayMs?: number; processor?: boolean } = {}) {
+function setup(
+  options: { processorDelayMs?: number; processor?: boolean; textStyle?: () => TextStyle | null } = {},
+) {
   const connector = new FakeConnector();
   const ids = sequentialIds('op');
   const store = createSessionStore(
@@ -52,6 +61,7 @@ function setup(options: { processorDelayMs?: number; processor?: boolean } = {})
       copied.push(content.text);
       return { ok: true, value: undefined };
     },
+    textStyle: options.textStyle ?? (() => null),
   });
   const panel = createPanelController({ store, connector, actions, ids, settings: () => DEFAULT_SETTINGS });
   const view = () =>
@@ -96,6 +106,37 @@ describe('Panel flow (with a fake connector)', () => {
     expect(view().apply.canUndo).toBe(true);
     // The same result is not written twice, and our own write is not reported as "draft changed".
     expect(view().apply).toMatchObject({ canApply: false, blocker: null });
+  });
+
+  it('the Revise button in a reply draft sends the conversation too, so the revised reply follows its language', async () => {
+    current = setup();
+    const { panel, store, connector, view } = current;
+    await panel.runQuickAction(connector.composer, { operation: 'revise' });
+
+    expect(view().options.useConversation).toBe(true);
+    const action = store.getState().action!;
+    expect(action.context?.messages.length).toBe(3);
+    const input = aiInputSchema.parse(toAiInput(action, aiPreferencesFrom(DEFAULT_SETTINGS)));
+    expect(buildTaskPrompt(input).user).toContain('reply_target="true"');
+    expect(view().preview).not.toBeNull();
+  });
+
+  it('revises the text alone when the conversation has nothing to use or the user turns it off', async () => {
+    current = setup();
+    const { panel, store, connector, view, actions } = current;
+    connector.threadSnapshot = thread([], { ref: connector.thread! });
+    await panel.runQuickAction(connector.composer, { operation: 'revise' });
+
+    expect(view().context.errorCode).toBe('CONTEXT_REQUIRED');
+    expect(store.getState().action).toMatchObject({ operation: 'revise', context: null });
+    expect(view().preview).not.toBeNull();
+
+    connector.threadSnapshot = meetingThread();
+    await actions.readThread();
+    expect(view().context.status).toBe('ready');
+    panel.setUseConversation(false);
+    await actions.prepare();
+    expect(store.getState().action).toMatchObject({ operation: 'revise', context: null });
   });
 
   it('in a regular build (no text processing) the button explains why and no action record is created', async () => {
@@ -257,6 +298,24 @@ describe('Panel flow (with a fake connector)', () => {
     expect(view().preview).toMatchObject({ stale: false });
     await applier.apply();
     expect(connector.applied).toHaveLength(1);
+  });
+
+  it('writes a result for the whole draft in the text style set when applying it', async () => {
+    let style: TextStyle | null = null;
+    current = setup({ textStyle: () => style });
+    const { panel, store, connector, applier, actions } = current;
+    connector.selection = null;
+    connector.draftText = '';
+    await panel.runQuickAction(connector.composer, { operation: 'reply' });
+    store.dispatch({ type: 'form-changed', changes: { instruction: 'Teşekkür et' } });
+    await actions.prepare();
+
+    style = { font: 'georgia', size: 14 };
+    await applier.apply();
+    expect(connector.applied[0]?.target.mode).toBe('insert-empty');
+    expect(connector.applied[0]?.rich?.html).toContain(
+      'font-family:Georgia, &#39;Times New Roman&#39;, serif;font-size:14pt',
+    );
   });
 
   it('marks the preview stale when the card is reopened after text was added to the draft, and does not apply it over the new text', async () => {
@@ -432,7 +491,7 @@ describe('Panel flow (with a fake connector)', () => {
     await actions.prepare();
     const action = store.getState().action!;
     expect(action.operation).toBe('reply');
-    const input = aiInputSchema.parse(toAiInput(action, { standingInstructions: '' }));
+    const input = aiInputSchema.parse(toAiInput(action, aiPreferencesFrom(DEFAULT_SETTINGS)));
     expect(input.messages).toContainEqual(
       expect.objectContaining({
         text: 'The service is still unavailable. Could we discuss the next steps?',

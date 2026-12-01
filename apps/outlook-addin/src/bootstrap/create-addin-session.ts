@@ -14,6 +14,7 @@ import {
 } from '@writehand/ai-connection';
 import {
   AI_MODES,
+  aiPreferencesFrom,
   type AiMode,
   type ApiProvider,
   type MailConnector,
@@ -123,9 +124,9 @@ export async function createAddinSession(
   const helper =
     token === null ? createUnavailableHelper() : createHelperClient(createBridgeTransport(token));
   const ai = connectionService(createAiConnection({ store: connectionStore, apiKeys, helper }));
-  const direct = createDirectProcessor(ai, async () => ({
-    standingInstructions: (await settingsStore.read()).settings.writingInstructions,
-  }));
+  const direct = createDirectProcessor(ai, async () =>
+    aiPreferencesFrom((await settingsStore.read()).settings),
+  );
   // The sample build labels its results as samples, as the extension's test build does.
   const processor: TextProcessor = SAMPLE_BUILD
     ? {
@@ -149,7 +150,13 @@ export async function createAddinSession(
   );
   const history = createMessageHistory({ connector, isEnabled: () => true });
   const actions = createActionController({ store, connector, processor, history, clock: systemClock, ids });
-  const applier = createApplyController({ store, connector, ids, copyText });
+  const applier = createApplyController({
+    store,
+    connector,
+    ids,
+    copyText,
+    textStyle: () => settings.value.textStyle,
+  });
   const panel = createPanelController({ store, connector, actions, ids, settings: () => settings.value });
   const stopHistory = history.subscribe((snapshot) => actions.threadCaptured(snapshot));
   const stopSettings = onStorageChanged(host.partitionKey, SETTINGS_STORAGE_KEY, () => {

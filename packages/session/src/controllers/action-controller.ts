@@ -324,7 +324,7 @@ export function createActionController(deps: ActionControllerDependencies): Acti
       if (capabilities.isBusy || capabilities.prepareBlocker !== null || deps.processor === null) {
         return;
       }
-      if (capabilities.usesContext && state.context === null) {
+      if (capabilities.requiresContext && state.context === null) {
         store.dispatch({
           type: 'action-rejected',
           errors: [appError('CONTEXT_REQUIRED', { field: 'context' })],
@@ -342,6 +342,7 @@ export function createActionController(deps: ActionControllerDependencies): Acti
             instruction: state.form.instruction,
             targetLanguage: state.form.targetLanguage,
             tone: state.form.tone,
+            toneChosen: state.form.toneChosen,
             context: capabilities.usesContext ? state.context : null,
             target: effectiveApplyTarget(state),
           },

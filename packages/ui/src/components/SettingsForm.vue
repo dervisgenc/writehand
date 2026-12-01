@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import {
+  DEFAULT_TEXT_STYLE,
   MAX_FAVORITE_LANGUAGES,
+  MAX_OPERATION_INSTRUCTIONS,
   MAX_WRITING_INSTRUCTIONS,
+  OPERATIONS,
+  TEXT_FONT_FACES,
+  TEXT_FONTS,
+  TEXT_SIZES,
   THEMES,
   TONES,
   UI_LANGUAGE_NAMES,
@@ -13,16 +19,17 @@ import {
 import { computed, ref, useId } from 'vue';
 
 import { useUiText } from '../i18n';
+import { inputValue } from '../input-value';
 import { languageLabel } from '../languages';
-import type { SettingsFormText } from '../settings-text';
+import type { InstructionScope, SettingsFormText } from '../settings-text';
 import AppIcon from './AppIcon.vue';
 import LanguagePicker from './LanguagePicker.vue';
 
 /**
  * The settings both apps share: interface and translation languages, standing writing
- * instructions, tone and theme. It shows `settings` and emits each change; saving is the
- * caller's job. The `preferences` slot adds rows to the last card (the extension's per-site
- * switches).
+ * instructions (general and per operation), the text style, tone and theme. It shows `settings`
+ * and emits each change; saving is the caller's job. The `preferences` slot adds rows to the last
+ * card (the extension's per-site switches).
  */
 const props = defineProps<{ settings: Settings; text: SettingsFormText }>();
 const emit = defineEmits<{ change: [changes: SettingsChanges] }>();
@@ -33,8 +40,12 @@ const ids = {
   language: useId(),
   favorites: useId(),
   addLanguage: useId(),
+  instructionScope: useId(),
   instructions: useId(),
   instructionsHint: useId(),
+  textStyle: useId(),
+  textFont: useId(),
+  textSize: useId(),
   tone: useId(),
   theme: useId(),
   languages: useId(),
@@ -71,15 +82,58 @@ function removeFavorite(language: TargetLanguage): void {
   emit('change', { favoriteLanguages: props.settings.favoriteLanguages.filter((item) => item !== language) });
 }
 
+const INSTRUCTION_SCOPES: readonly InstructionScope[] = ['general', ...OPERATIONS];
+const scope = ref<InstructionScope>('general');
+
+function instructionsOf(target: InstructionScope): string {
+  return target === 'general'
+    ? props.settings.writingInstructions
+    : props.settings.operationInstructions[target];
+}
+
+const instructions = computed(() => instructionsOf(scope.value));
+const instructionsLimit = computed(() =>
+  scope.value === 'general' ? MAX_WRITING_INSTRUCTIONS : MAX_OPERATION_INSTRUCTIONS,
+);
+const scopeLabel = (target: InstructionScope) =>
+  target === 'general' ? props.text.instructionScopeGeneral : ui.value.operations[target];
+
 function setInstructions(value: string): void {
-  emit('change', { writingInstructions: value.slice(0, MAX_WRITING_INSTRUCTIONS) });
+  const text = value.slice(0, instructionsLimit.value);
+  const target = scope.value;
+  emit(
+    'change',
+    target === 'general'
+      ? { writingInstructions: text }
+      : { operationInstructions: { ...props.settings.operationInstructions, [target]: text } },
+  );
 }
 
 /** Appends the example sentence to the instructions as a new line, unless it is already there. */
 function addExample(example: string): void {
-  const value = props.settings.writingInstructions;
+  const value = instructions.value;
   if (value.includes(example)) return;
   setInstructions(value.trim() === '' ? example : `${value.trimEnd()}\n${example}`);
+}
+
+const sampleStyle = computed(() => {
+  const style = props.settings.textStyle;
+  return style === null
+    ? undefined
+    : { fontFamily: TEXT_FONT_FACES[style.font].family, fontSize: `${style.size}pt` };
+});
+
+/** The empty choice sets no font; the size is kept when only the font changes. */
+function changeFont(event: Event): void {
+  const font = selectValue(event, TEXT_FONTS);
+  const size = props.settings.textStyle?.size ?? DEFAULT_TEXT_STYLE.size;
+  emit('change', { textStyle: font === undefined ? null : { font, size } });
+}
+
+function changeSize(event: Event): void {
+  const style = props.settings.textStyle;
+  const size = TEXT_SIZES.find((item) => String(item) === inputValue(event));
+  if (style !== null && size !== undefined) emit('change', { textStyle: { ...style, size } });
 }
 </script>
 
@@ -162,31 +216,53 @@ function addExample(example: string): void {
       </div>
     </header>
     <div class="ew-settings-form__field">
+      <span :id="ids.instructionScope" class="ew-label">{{ text.instructionScope }}</span>
+      <div class="ew-segmented" role="radiogroup" :aria-labelledby="ids.instructionScope">
+        <label
+          v-for="option in INSTRUCTION_SCOPES"
+          :key="option"
+          class="ew-segmented__option"
+          :data-checked="scope === option"
+        >
+          <input
+            type="radio"
+            class="ew-visually-hidden"
+            :name="ids.instructionScope"
+            :value="option"
+            :checked="scope === option"
+            @change="scope = option"
+          />
+          {{ scopeLabel(option) }}
+          <span v-if="instructionsOf(option).trim() !== ''" class="ew-settings-form__filled">
+            <span class="ew-visually-hidden">{{ text.instructionScopeFilled }}</span>
+          </span>
+        </label>
+      </div>
+    </div>
+    <div class="ew-settings-form__field">
       <div class="ew-settings-form__label-row">
         <label class="ew-label" :for="ids.instructions">{{ text.instructionsLabel }}</label>
-        <span class="ew-muted">
-          {{ text.instructionsCount(settings.writingInstructions.length, MAX_WRITING_INSTRUCTIONS) }}
-        </span>
+        <span class="ew-muted">{{ text.instructionsCount(instructions.length, instructionsLimit) }}</span>
       </div>
       <textarea
         :id="ids.instructions"
         class="ew-textarea ew-settings-form__instructions"
         rows="4"
         dir="auto"
-        :maxlength="MAX_WRITING_INSTRUCTIONS"
-        :placeholder="text.instructionsPlaceholder"
+        :maxlength="instructionsLimit"
+        :placeholder="text.instructionsPlaceholder[scope]"
         :aria-describedby="ids.instructionsHint"
-        :value="settings.writingInstructions"
-        @input="setInstructions(($event.target as HTMLTextAreaElement).value)"
+        :value="instructions"
+        @input="setInstructions(inputValue($event))"
       />
       <div :id="ids.instructionsHint" class="ew-settings-form__examples">
         <span class="ew-muted">{{ text.instructionsExamplesLabel }}</span>
         <button
-          v-for="example in text.instructionsExamples"
+          v-for="example in text.instructionsExamples[scope]"
           :key="example"
           type="button"
           class="ew-chip"
-          :disabled="settings.writingInstructions.includes(example)"
+          :disabled="instructions.includes(example)"
           @click="addExample(example)"
         >
           <AppIcon name="plus" :size="12" />
@@ -194,6 +270,46 @@ function addExample(example: string): void {
         </button>
       </div>
     </div>
+  </section>
+
+  <section class="ew-settings-card" :aria-labelledby="ids.textStyle">
+    <header class="ew-settings-card__header">
+      <span class="ew-settings-card__icon"><AppIcon name="font" :size="18" /></span>
+      <div class="ew-settings-card__heading">
+        <h2 :id="ids.textStyle" class="ew-settings-card__title">{{ text.textStyleTitle }}</h2>
+        <p class="ew-settings-card__description">{{ text.textStyleDescription }}</p>
+      </div>
+    </header>
+    <div class="ew-settings-form__grid">
+      <div class="ew-settings-form__field">
+        <label class="ew-label" :for="ids.textFont">{{ text.textFont }}</label>
+        <select
+          :id="ids.textFont"
+          class="ew-select"
+          :value="settings.textStyle?.font ?? ''"
+          @change="changeFont"
+        >
+          <option value="">{{ text.textFontDraft }}</option>
+          <option v-for="font in TEXT_FONTS" :key="font" :value="font">
+            {{ TEXT_FONT_FACES[font].name }}
+          </option>
+        </select>
+      </div>
+      <div class="ew-settings-form__field">
+        <label class="ew-label" :for="ids.textSize">{{ text.textSize }}</label>
+        <select
+          :id="ids.textSize"
+          class="ew-select"
+          :value="String(settings.textStyle?.size ?? DEFAULT_TEXT_STYLE.size)"
+          :disabled="settings.textStyle === null"
+          @change="changeSize"
+        >
+          <option v-for="size in TEXT_SIZES" :key="size" :value="String(size)">{{ size }} pt</option>
+        </select>
+      </div>
+    </div>
+    <p v-if="sampleStyle === undefined" class="ew-muted">{{ text.textFontDraftHint }}</p>
+    <p v-else class="ew-settings-form__sample" dir="auto" :style="sampleStyle">{{ text.textStyleSample }}</p>
   </section>
 
   <section class="ew-settings-card" :aria-labelledby="ids.preferences">

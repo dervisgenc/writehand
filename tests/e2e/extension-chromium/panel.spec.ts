@@ -207,4 +207,14 @@ test('when multi-line plain text replaces the whole draft, the last line does no
   await expect(editor).toContainText('Saygılarımla');
   await expect(page.locator('#Signature > div').first()).toHaveText('--');
   await expect(editor.getByText('Saygılarımla--')).toHaveCount(0);
+  // Every line is in the default text style (Aptos, 12 pt), not in the formatting around it.
+  for (const line of ['Birinci satır.', 'İkinci paragraf.', 'Saygılarımla']) {
+    const font = await editor
+      .getByText(line, { exact: true })
+      .evaluate((element) => [
+        getComputedStyle(element).fontFamily.split(',')[0],
+        getComputedStyle(element).fontSize,
+      ]);
+    expect(font).toEqual(['Aptos', '16px']);
+  }
 });

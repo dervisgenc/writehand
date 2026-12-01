@@ -333,20 +333,61 @@ export const en: ExtensionText = {
     languagesTitle: 'Languages',
     languagesDescription: 'Interface language, translation language and the languages in the Translate menu.',
     instructionsTitle: 'Standing instructions',
-    instructionsDescription:
-      'Added to every write, reply, revise and translate request. If your instruction for a request conflicts with it, that instruction wins.',
+    instructionsDescription: `The general instruction is added to every write, reply, revise and translate request, an operation’s own instruction only to that operation. Your instructions override what ${PRODUCT_NAME} does by default: for example, with “Translate literally; do not improve the text.” for Translate, the text is not corrected. Where they conflict, the operation’s instruction wins over the general one, and your instruction for a request wins over both.`,
+    instructionScope: 'Applies to',
+    instructionScopeGeneral: 'All operations',
+    instructionScopeFilled: '(has an instruction)',
     instructionsLabel: 'Your writing preferences',
-    instructionsPlaceholder:
-      'For example: Use a formal, corporate tone. Keep paragraphs short. Start with “Dear” and end with “Kind regards”.',
+    instructionsPlaceholder: {
+      general:
+        'For example: Use a formal, corporate tone. Keep paragraphs short. Start with “Dear” and end with “Kind regards”.',
+      revise: 'For example: Only fix spelling and punctuation; keep my sentence structure.',
+      translate:
+        'For example: Translate literally without improving the text. Do not translate product names.',
+      reply:
+        'For example: Keep replies to three sentences. Answer each of the sender’s questions separately.',
+      compose: 'For example: State the purpose in the first sentence. End with a clear next step.',
+    },
     instructionsExamplesLabel: 'Quick add',
-    instructionsExamples: [
-      'Use a formal, corporate tone.',
-      'Be brief and direct; skip filler openings.',
-      'Use a friendly but professional tone.',
-      'End the email with “Kind regards”.',
-      'Avoid jargon unless it is explained.',
-    ],
+    instructionsExamples: {
+      general: [
+        'Use a formal, corporate tone.',
+        'Be brief and direct; skip filler openings.',
+        'Use a friendly but professional tone.',
+        'End the email with “Kind regards”.',
+        'Avoid jargon unless it is explained.',
+      ],
+      revise: [
+        'Only fix spelling and punctuation.',
+        'Make the text shorter and clearer.',
+        'Keep my sentence structure where possible.',
+      ],
+      translate: [
+        'Translate literally; do not improve the text.',
+        'Do not translate product or company names.',
+        'Use a natural, fluent style in the target language.',
+      ],
+      reply: [
+        'Keep replies short; three sentences at most.',
+        'Answer each of the sender’s questions separately.',
+        'Start the reply by thanking the sender.',
+      ],
+      compose: [
+        'State the purpose in the first sentence.',
+        'End with a clear next step.',
+        'Summarize the key points as bullet points.',
+      ],
+    },
     instructionsCount: (count, limit) => `${count}/${limit}`,
+    textStyleTitle: 'Text style',
+    textStyleDescription:
+      'Results are written to the draft in this font and size, not in the formatting of the quoted email or pasted text. Copied results carry it too. When you change a selected part of a sentence, the sentence keeps its own formatting.',
+    textFont: 'Font',
+    textFontDraft: 'Match the draft',
+    textFontDraftHint:
+      'No font is set; the text takes the formatting of the place it is written. Next to a quoted email, it may appear in that email’s font.',
+    textSize: 'Size',
+    textStyleSample: 'Hello Ayşe, Thursday at 14:00 works for me. See you then.',
     tone: 'Default tone',
     theme: 'Theme',
     themes: { system: 'Automatic (same as your mail)', light: 'Light', dark: 'Dark' },
