@@ -396,3 +396,39 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+
+/* The part of the result a change applies to; the rest of the result stays as it is. */
+.ew-refine__part {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ew-space-1);
+  padding: var(--ew-space-1) var(--ew-space-2);
+  border-radius: var(--ew-radius-medium);
+  background: var(--ew-color-accent-soft);
+  font-size: var(--ew-font-size-200);
+}
+
+.ew-refine__part > .ew-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ew-color-accent);
+}
+
+.ew-refine__part-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ew-refine__part-label {
+  font-weight: 600;
+  margin-right: var(--ew-space-1);
+}
+
+.ew-refine__part .ew-link {
+  flex: none;
+}
+
+.ew-refine__hint {
+  margin: 0;
+}

@@ -16,6 +16,11 @@ export interface SessionCapabilities {
   /** Without a ready context nothing is prepared (a reply). */
   readonly requiresContext: boolean;
   readonly prepareBlocker: AppError | null;
+  /**
+   * The result can be changed. Only a current preview can: once the source or the options
+   * change, the preview no longer belongs to the place it would be written to.
+   */
+  readonly canRefine: boolean;
   readonly applyTarget: ApplyTarget | null;
   readonly applyBlocker: AppError | null;
   readonly canUndo: boolean;
@@ -59,6 +64,7 @@ function prepareBlocker(state: SessionState, options: CapabilityOptions): AppErr
 
 export function deriveCapabilities(state: SessionState, options: CapabilityOptions): SessionCapabilities {
   const isBusy = isSessionBusy(state);
+  const blocker = isBusy ? null : prepareBlocker(state, options);
   const apply = validateApply(state);
   const { binding } = state;
 
@@ -66,7 +72,8 @@ export function deriveCapabilities(state: SessionState, options: CapabilityOptio
     isBusy,
     usesContext: usesConversationContext(state),
     requiresContext: requiresConversationContext(state),
-    prepareBlocker: isBusy ? null : prepareBlocker(state, options),
+    prepareBlocker: blocker,
+    canRefine: !isBusy && blocker === null && isPreviewCurrent(state),
     applyTarget: effectiveApplyTarget(state),
     applyBlocker: apply.ok ? null : apply.error,
     canUndo: !isBusy && validateUndo(state).ok,

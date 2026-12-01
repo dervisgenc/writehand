@@ -186,6 +186,10 @@ export const es: ExtensionText = {
       customLabel: 'Cambio que quieres en el resultado',
       customPlaceholder: 'Pide otro cambio, p. ej., quita el último párrafo',
       customSubmit: 'Aplicar el cambio',
+      partLabel: 'Solo cambia esta parte:',
+      partClear: 'Todo el resultado',
+      partPlaceholder: '¿Qué debe cambiar en esta parte?',
+      partHint: 'Selecciona una parte del resultado para cambiar solo esa parte.',
     },
     apply: {
       scopeLabel: 'Parte que cambiará',

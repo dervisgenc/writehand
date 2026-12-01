@@ -188,6 +188,57 @@ test('"Tablo yap" (Make a table) shows the result formatted and writes a real ta
   await expect(page.locator('#Signature')).toContainText('Deneme Kullanıcı');
 });
 
+test('a change to a selected part of the result rewrites only that part, in the editor and in the formatted view, and the whole result is applied', async ({
+  context,
+}) => {
+  const page = await context.newPage();
+  await page.goto(FIXTURE_URL);
+  const editor = page.locator('[data-fixture="reply-editor"]');
+  await page.evaluate(() => document.getSelection()?.removeAllRanges());
+  await page.getByRole('toolbar', { name: 'Writehand' }).getByRole('button', { name: 'Düzelt' }).click();
+
+  const card = page.getByRole('dialog', { name: 'Düzeltme önerisi' });
+  const result = card.getByLabel('Sonuç', { exact: true });
+  await expect(result).toHaveValue('Toplantıyı yarın yapabiliriz.');
+  await expect(card).toContainText('Yalnızca bir kısmı değiştirmek için sonuçta o kısmı seçin.');
+
+  // The user selects "yarın" in the result and asks for a change to that word only.
+  await result.evaluate((field: HTMLTextAreaElement) => {
+    field.focus();
+    field.setSelectionRange(11, 16);
+  });
+  const part = card.locator('.ew-refine__part-text');
+  await expect(part).toHaveText('yarın');
+  await card.getByLabel('Sonuçta yapılacak değişiklik').fill('Perşembe öğleden sonra de');
+  await card.getByRole('button', { name: 'Değişikliği uygula' }).click();
+  await expect(result).toHaveValue('Toplantıyı perşembe öğleden sonra yapabiliriz.');
+  // The new text stays selected for a further change.
+  await expect(part).toHaveText('perşembe öğleden sonra');
+
+  // In the formatted view, a selection counts by its text.
+  await card.getByRole('button', { name: 'Tüm sonuç' }).click();
+  await card.getByRole('button', { name: 'Tablo yap' }).click();
+  const paper = card.getByRole('document', { name: 'Sonuç' });
+  await expect(paper.locator('table td').first()).toHaveText('Lisans');
+  await paper.getByText('Güncel teklif aşağıdadır:').evaluate((paragraph) => {
+    const text = paragraph.firstChild!;
+    const root = paragraph.getRootNode() as Document | ShadowRoot;
+    const selection = ('getSelection' in root ? root.getSelection() : null) ?? document.getSelection()!;
+    selection.setBaseAndExtent(text, 0, text, text.textContent!.length);
+    paragraph.closest('.ew-rich-preview__paper')!.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+  });
+  await expect(part).toHaveText('Güncel teklif aşağıdadır:');
+  await card.getByRole('button', { name: 'Kısalt' }).click();
+  await expect(paper).toContainText('perşembe öğleden sonra');
+  await expect(paper.locator('table td').first()).toHaveText('Lisans');
+
+  await card.getByRole('button', { name: 'Taslağa uygula' }).click();
+  await expect(card.getByRole('status')).toContainText('Metin taslağa yerleştirildi');
+  await expect(editor).toContainText('perşembe öğleden sonra');
+  await expect(editor.locator('table td').first()).toHaveText('Lisans');
+  await expect(page.locator('#Signature')).toContainText('Deneme Kullanıcı');
+});
+
 test('when multi-line plain text replaces the whole draft, the last line does not run into the signature', async ({
   context,
 }) => {

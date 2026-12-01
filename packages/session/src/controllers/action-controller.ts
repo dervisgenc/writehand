@@ -5,6 +5,7 @@ import {
   type BlockRef,
   type ComposerRef,
   type MailConnector,
+  type TextPart,
   type TextProcessor,
   type ThreadSnapshot,
 } from '@writehand/contracts';
@@ -63,9 +64,11 @@ export interface ActionController {
   loadFromComposer(composer: ComposerRef): Promise<LoadSourceResult>;
   /**
    * Prepares the operation and requests the result. With `refinement`, the ready result
-   * is reworked with that instruction (e.g. turn into a table) instead of regenerating the task.
+   * is reworked with that instruction (e.g. turn into a table) instead of regenerating the task;
+   * with `part` as well, only that part of it. A result that is no longer current is not reworked:
+   * it would be written where the source now points, not where it was made for.
    */
-  prepare(options?: { readonly refinement?: string }): Promise<void>;
+  prepare(options?: { readonly refinement?: string; readonly part?: TextPart | null }): Promise<void>;
   /** Cancels the in-progress read and result wait; completed input is kept. */
   cancelPending(): void;
   dispose(): void;
@@ -324,6 +327,9 @@ export function createActionController(deps: ActionControllerDependencies): Acti
       if (capabilities.isBusy || capabilities.prepareBlocker !== null || deps.processor === null) {
         return;
       }
+      if (options.refinement !== undefined && !capabilities.canRefine) {
+        return;
+      }
       if (capabilities.requiresContext && state.context === null) {
         store.dispatch({
           type: 'action-rejected',
@@ -348,7 +354,11 @@ export function createActionController(deps: ActionControllerDependencies): Acti
           },
           refinement:
             options.refinement !== undefined && state.preview !== null
-              ? { instruction: options.refinement, previous: state.preview.text }
+              ? {
+                  instruction: options.refinement,
+                  previous: state.preview.text,
+                  ...(options.part == null ? {} : { part: options.part }),
+                }
               : null,
         },
         { clock, ids },

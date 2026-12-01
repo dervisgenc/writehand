@@ -5,6 +5,7 @@ import {
   type PageState,
   type RefinementKind,
   type TargetLanguage,
+  type TextPart,
   type Tone,
 } from '@writehand/contracts';
 import { ACTION_LIMITS, deriveCapabilities } from '@writehand/core';
@@ -129,11 +130,12 @@ export function usePanelSession(deps: PanelSessionDependencies) {
       store.dispatch({ type: 'form-changed', changes: { operation: 'translate', targetLanguage } });
       void actions.prepare();
     },
-    /** Reworks the ready result in a preset direction (e.g. make a table, shorten). */
-    refine: (kind: RefinementKind) => void actions.prepare({ refinement: REFINEMENT_INSTRUCTIONS[kind] }),
-    /** Reworks the ready result in the direction the user typed. */
-    refineCustom: (instruction: string) => {
-      if (instruction.trim() !== '') void actions.prepare({ refinement: instruction });
+    /** Reworks the ready result, or the part of it the user selected, in a preset direction (e.g. shorten). */
+    refine: (kind: RefinementKind, part: TextPart | null = null) =>
+      void actions.prepare({ refinement: REFINEMENT_INSTRUCTIONS[kind], part }),
+    /** Reworks the ready result, or the part of it the user selected, in the direction the user typed. */
+    refineCustom: (instruction: string, part: TextPart | null = null) => {
+      if (instruction.trim() !== '') void actions.prepare({ refinement: instruction, part });
     },
     /** Saves the reply instruction from the card and prepares the reply. */
     submitInstruction: (text: string) => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ErrorCode } from '@writehand/contracts';
+import type { ErrorCode, TextPart } from '@writehand/contracts';
 import { useId } from 'vue';
 
 import { useUiText } from '../i18n';
@@ -12,10 +12,13 @@ defineProps<{
   error: ErrorCode | null;
   disabled: boolean;
   canRegenerate: boolean;
+  /** The part of the result selected for a change. */
+  part?: TextPart | null;
 }>();
 
 const emit = defineEmits<{
   'preview-change': [text: string];
+  'part-change': [part: TextPart | null];
   regenerate: [];
 }>();
 
@@ -51,7 +54,9 @@ const errorId = useId();
       :disabled="disabled"
       :invalid="error !== null"
       :described-by="error !== null ? errorId : undefined"
+      :part="part"
       @change="emit('preview-change', $event)"
+      @part-change="emit('part-change', $event)"
     />
     <p v-if="error !== null" :id="errorId" class="ew-field-error">{{ text.errors[error] }}</p>
   </section>

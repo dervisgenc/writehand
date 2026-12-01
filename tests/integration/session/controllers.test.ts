@@ -413,6 +413,60 @@ describe('Panel flow (with a fake connector)', () => {
     expect(connector.applied).toHaveLength(1);
   });
 
+  it('does not change a result that no longer belongs to the source, so it never lands whole in a later selection', async () => {
+    current = setup();
+    const { panel, store, connector, view, actions, applier } = current;
+    connector.selection = null;
+    await panel.runQuickAction(connector.composer, { operation: 'revise' });
+    const whole = store.getState().preview!.text;
+    const requestId = store.getState().action?.requestId;
+    expect(view().apply.mode).toBe('replace-body');
+
+    // The user selects a part of the draft and opens the panel on it: the source is now that selection.
+    connector.selection = { start: 0, end: 8 };
+    panel.open({ origin: 'composer-launcher', composer: connector.composer });
+    await tick();
+    expect(view().source.origin).toBe('draft-selection');
+    expect(view().preview).toMatchObject({ text: whole, stale: true });
+    expect(view().refine.available).toBe(false);
+
+    await actions.prepare({ refinement: 'Şöyle değil, böyle yaz' });
+    expect(store.getState().action?.requestId).toBe(requestId);
+    await applier.apply();
+    expect(connector.applied).toHaveLength(0);
+  });
+
+  it('changes only the part of the result the user selected and writes the whole result where it belongs', async () => {
+    current = setup();
+    const { panel, store, connector, view, actions, applier } = current;
+    connector.selection = null;
+    await panel.runQuickAction(connector.composer, { operation: 'revise' });
+    const previous = store.getState().preview!.text;
+    const part = { start: previous.indexOf('yarın'), end: previous.indexOf('yarın') + 'yarın'.length };
+
+    await actions.prepare({ refinement: 'Perşembe öğleden sonra de', part });
+    const action = store.getState().action!;
+    expect(action.refinement).toEqual({ instruction: 'Perşembe öğleden sonra de', previous, part });
+    expect(toAiInput(action, aiPreferencesFrom(DEFAULT_SETTINGS)).refinement?.part).toBe('yarın');
+    const changed = 'perşembe öğleden sonra';
+    expect(view().preview).toMatchObject({
+      text: 'Toplantıyı perşembe öğleden sonra yapabiliriz.',
+      stale: false,
+      changedPart: { start: part.start, end: part.start + changed.length },
+    });
+    expect(view().refine.available).toBe(true);
+
+    await applier.apply();
+    expect(connector.applied[0]).toMatchObject({
+      target: { mode: 'replace-body' },
+      text: 'Toplantıyı perşembe öğleden sonra yapabiliriz.',
+    });
+
+    // Editing the result by hand leaves nothing marked as changed.
+    store.dispatch({ type: 'preview-edited', text: 'Toplantıyı perşembe yapabiliriz.' });
+    expect(view().preview?.changedPart).toBeNull();
+  });
+
   it('does not offer refinements that need formatting for an in-sentence selection', async () => {
     current = setup();
     const { panel, connector, view } = current;

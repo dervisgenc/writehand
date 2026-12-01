@@ -418,6 +418,7 @@ export function reduceSession(state: SessionState, event: SessionEvent): Session
           text: candidate.text,
           previewRevision: 1,
           sample: candidate.sample,
+          changedPart: decision.part,
         },
         phase: { status: 'preview' },
       };
@@ -440,6 +441,7 @@ export function reduceSession(state: SessionState, event: SessionEvent): Session
           ...state.preview,
           text: event.text,
           previewRevision: state.preview.previewRevision + 1,
+          changedPart: null,
         },
       });
 

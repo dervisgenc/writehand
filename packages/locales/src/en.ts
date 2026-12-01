@@ -176,6 +176,10 @@ export const en: ExtensionText = {
       customLabel: 'Change to make in the result',
       customPlaceholder: 'Ask for another change, e.g. remove the last paragraph',
       customSubmit: 'Apply the change',
+      partLabel: 'Only this part changes:',
+      partClear: 'Whole result',
+      partPlaceholder: 'What should change in this part?',
+      partHint: 'Select a part of the result to change only that part.',
     },
     apply: {
       scopeLabel: 'Part that will change',

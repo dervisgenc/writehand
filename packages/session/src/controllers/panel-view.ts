@@ -377,13 +377,11 @@ export function toPanelView(input: PanelViewInput): PanelView {
             sample: state.preview.sample,
             stale: capabilities.previewIsStale,
             unchanged: state.preview.text === form.sourceText,
+            changedPart: state.preview.changedPart,
           },
     refine: {
-      available:
-        state.preview !== null &&
-        !isOtherOperationsPreview(state, capabilities) &&
-        !capabilities.isBusy &&
-        capabilities.prepareBlocker === null,
+      // A stale result is not changed: it would be written where the source now points.
+      available: capabilities.canRefine && !isOtherOperationsPreview(state, capabilities),
       // Table, list and chart are offered only for results written to the whole draft.
       rich:
         features.richContent &&

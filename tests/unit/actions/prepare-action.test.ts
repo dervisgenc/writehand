@@ -1,4 +1,4 @@
-import { DEFAULT_CONTEXT_SELECTION, type ApplyTarget } from '@writehand/contracts';
+import { DEFAULT_CONTEXT_SELECTION, partOf, replacePart, type ApplyTarget } from '@writehand/contracts';
 import { buildContext, prepareAction, validatePreviewCandidate, type ActionDraft } from '@writehand/core';
 import { describe, expect, it } from 'vitest';
 
@@ -166,7 +166,11 @@ describe('validatePreviewCandidate', () => {
   };
 
   it('accepts a result for the same action', () => {
-    expect(validatePreviewCandidate(candidate, action)).toEqual({ status: 'accepted', candidate });
+    expect(validatePreviewCandidate(candidate, action)).toEqual({
+      status: 'accepted',
+      candidate,
+      part: null,
+    });
   });
 
   it('silently ignores a result for an earlier action', () => {
@@ -184,5 +188,73 @@ describe('validatePreviewCandidate', () => {
       'rejected',
     );
     expect(validatePreviewCandidate({ ...candidate, html: '<b>x</b>' }, action).status).toBe('rejected');
+  });
+});
+
+describe('Changing one part of a result', () => {
+  const previous = 'Merhaba,\n\nToplantıyı yarın yapalım.\n\nSaygılarımla';
+  const refine = (part: { start: number; end: number } | undefined) =>
+    prepareAction(
+      {
+        sessionId: 's1',
+        formRevision: 4,
+        draft: draft(),
+        refinement: { instruction: 'Perşembe öğleden sonra de', previous, ...(part ? { part } : {}) },
+      },
+      testDependencies(),
+    );
+  const sentence = { start: previous.indexOf('Toplantıyı'), end: previous.indexOf('.') + 1 };
+
+  it('finds the trimmed part of a selection and replaces only that part', () => {
+    expect(partOf(previous, sentence.start - 2, sentence.end + 2)).toEqual(sentence);
+    expect(partOf(previous, 8, 10)).toBeNull();
+    expect(replacePart(previous, sentence, '  Toplantıyı perşembe yapalım. \n')).toEqual({
+      text: 'Merhaba,\n\nToplantıyı perşembe yapalım.\n\nSaygılarımla',
+      part: { start: sentence.start, end: sentence.start + 'Toplantıyı perşembe yapalım.'.length },
+    });
+  });
+
+  it('records a part only when it is a trimmed, non-empty part of the result', () => {
+    const accepted = refine(sentence);
+    expect(accepted.ok && accepted.value.refinement).toEqual({
+      instruction: 'Perşembe öğleden sonra de',
+      previous,
+      part: sentence,
+    });
+    for (const part of [
+      { start: 8, end: 10 },
+      { start: sentence.start - 1, end: sentence.end },
+      { start: 0, end: previous.length + 5 },
+      { start: 4.5, end: 9 },
+    ]) {
+      expect(refine(part)).toEqual({
+        ok: false,
+        error: [expect.objectContaining({ code: 'RESULT_INVALID', field: 'preview' })],
+      });
+    }
+  });
+
+  it('puts the answer in place of the part and says where it now is', () => {
+    const result = refine(sentence);
+    if (!result.ok) throw new Error('unexpected error');
+    const action = result.value;
+    const decision = validatePreviewCandidate(
+      {
+        requestId: action.requestId,
+        sessionId: 's1',
+        formRevision: 4,
+        text: 'Toplantıyı perşembe öğleden sonra yapalım.\n',
+        sample: false,
+      },
+      action,
+    );
+    expect(decision).toMatchObject({
+      status: 'accepted',
+      candidate: { text: 'Merhaba,\n\nToplantıyı perşembe öğleden sonra yapalım.\n\nSaygılarımla' },
+      part: {
+        start: sentence.start,
+        end: sentence.start + 'Toplantıyı perşembe öğleden sonra yapalım.'.length,
+      },
+    });
   });
 });

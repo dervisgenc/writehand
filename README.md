@@ -47,7 +47,7 @@ curl -fsSL https://github.com/dervisgenc/writehand/releases/latest/download/inst
 - **Revise, translate, reply and compose** from a toolbar next to the Outlook or Gmail draft. Results appear as a preview first; nothing is written to your draft until you approve it.
 - **Conversation context:** replies use the messages you opened in the same conversation, and revising or translating a reply uses them too, so a reply you wrote in your own language is revised into the conversation's language. In the panel you can see, edit or remove every message before it is used.
 - **Rich content:** results can contain lists, tables and simple bar charts, written to the draft as email-safe HTML.
-- **Change the result:** turn it into a table or bullet points, add a chart, shorten it, make it more formal or friendlier, or ask for any other change.
+- **Change the result:** turn it into a table or bullet points, add a chart, shorten it, make it more formal or friendlier, or ask for any other change, for the whole result or only the part you select in it.
 - **Flexible languages:** translate into any language and keep favourites in the Translate menu. Translating also edits the text into natural, well-written prose instead of rendering it word for word.
 - **Your way of writing:** standing instructions for every request (for example "always formal") and for each operation (for example "translate literally"), and the font and size results are written in, so they do not take on the quoted email's formatting.
 - **Interface languages:** English, Turkish, German, French and Spanish, or automatic from the browser language.
