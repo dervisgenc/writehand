@@ -4,6 +4,8 @@ All notable changes to Writehand are recorded here. The extension, the helper ap
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
 ### Added
 
 - **Text style:** a result written to the draft (into an empty draft, over the whole body or into a new reply) is in the font and size chosen in the settings, Aptos 12 pt by default, instead of taking on the formatting around it, such as the font of the quoted email or of pasted text. Copied results carry the same font. A changed part of a sentence keeps the sentence's own formatting, and **Match the draft** keeps the earlier behaviour.

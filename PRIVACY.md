@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Effective date: October 25, 2026_
+_Effective date: December 1, 2026_
 
 Writehand is a free, open-source writing assistant for Outlook on the web and Gmail. It consists of a browser extension and, for the ChatGPT and Claude plans, a small helper app that runs on your computer. An add-in for the Outlook applications on Windows is available as a preview; how it differs is described in [Outlook add-in](#outlook-add-in-preview). This policy covers all three.
 
