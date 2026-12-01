@@ -4,9 +4,11 @@ All notable changes to Writehand are recorded here. The extension, the helper ap
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-01
+
 ### Added
 
-- **Change one part of the result:** select a part of the result in the preview, and **Change the result** (a preset such as **Shorten** or **More formal**, or a change you type) applies to that part only; the rest of the result stays exactly as it was. The bar shows the selected part, **Whole result** goes back to changing all of it, and after the change the new text stays selected, so it can be changed again. **Apply to draft** writes the whole result where it was meant to go, as before. In the formatted view, a selection counts when its text appears once in the result; **Edit source** allows any selection. With the ChatGPT and Claude plans it needs the helper app of the next release: an older helper app asks to be updated when a part is selected, and changes the whole result as before otherwise.
+- **Change one part of the result:** select a part of the result in the preview, and **Change the result** (a preset such as **Shorten** or **More formal**, or a change you type) applies to that part only; the rest of the result stays exactly as it was. The bar shows the selected part, **Whole result** goes back to changing all of it, and after the change the new text stays selected, so it can be changed again. **Apply to draft** writes the whole result where it was meant to go, as before. In the formatted view, a selection counts when its text appears once in the result; **Edit source** allows any selection. With the ChatGPT and Claude plans it needs the helper app of this release: an older helper app asks to be updated when a part is selected, and changes the whole result as before otherwise.
 
 ### Fixed
 
