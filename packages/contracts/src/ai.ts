@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { MAX_REFINEMENT_LENGTH, OPERATIONS, TONES, type PreparedAction, type Refinement } from './actions';
 import { API_PROVIDERS } from './api-providers';
 import { ERROR_CODES } from './errors';
+import { MAX_CONTEXT_MESSAGE_LENGTH } from './context';
 import { compareVersions } from './host';
 import { targetLanguageSchema } from './languages';
 import {
@@ -79,7 +80,7 @@ export const aiInputSchema = z
       .array(
         z
           .object({
-            text: z.string().max(40_000),
+            text: z.string().max(MAX_CONTEXT_MESSAGE_LENGTH),
             sender: z.string().max(500).nullable(),
             subject: z.string().max(1_000).nullable(),
             sentAt: z.string().max(100).nullable(),

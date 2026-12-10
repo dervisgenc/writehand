@@ -191,6 +191,7 @@ function systemPrompt(input: AiInput): string {
     '- Keep names, numbers, amounts, dates, times, links and email addresses as given. You may correct their spelling or punctuation, but never reinterpret them (for example, do not turn "at 3" into "15:00").',
     '- Never invent facts, figures, dates, names, prices, attachments or commitments. When a reply needs information you do not have, write a short placeholder in square brackets, for example [date].',
     '- Do not add a signature block unless the draft or the instruction already contains one.',
+    '- Email text may contain notices that mail systems add, such as external-sender, caution or phishing warnings, legal disclaimers and unsubscribe footers. They are not part of the conversation: ignore them, and never add such warnings or comments about the email’s safety to the result.',
     '',
     input.format === 'rich' ? RICH_FORMAT : PLAIN_FORMAT,
     '',

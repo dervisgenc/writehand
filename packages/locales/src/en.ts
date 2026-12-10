@@ -138,6 +138,12 @@ export const en: ExtensionText = {
           `${count(n, 'older message was', 'older messages were')} left out due to the message limit.`,
         'size-limited': (n) =>
           `${count(n, 'older message was', 'older messages were')} left out due to the length limit.`,
+        'already-quoted': (n) =>
+          `${count(n, 'older message is', 'older messages are')} already quoted in a newer message and not added again.`,
+        'repeated-text': (n) =>
+          `Repeated text (quoted mail, notices, disclaimers) was left out of ${count(n, 'message', 'messages')}.`,
+        shortened: (n) =>
+          `${count(n, 'long message was', 'long messages were')} shortened to fit; the end, usually older quoted mail, was left out.`,
         'signature-removed': (n) =>
           `${count(n, 'signature was', 'signatures were')} removed from the context.`,
         'duplicate-quote-removed': (n) =>

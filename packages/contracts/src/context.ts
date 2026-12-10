@@ -22,8 +22,29 @@ export interface ContextMessage {
   readonly text: string;
 }
 
+/**
+ * Why a message or a block is not in the context. `quoted-elsewhere`: the message is already
+ * quoted in a newer message of the context. `shortened`: the end of a long message was left out
+ * (the message itself is in the context). `repeated-text`: long paragraphs already elsewhere in
+ * the context, or notices repeated at the top of several messages, were left out of the message.
+ */
 export type OmissionReason =
-  'user-excluded' | 'signature' | 'duplicate-quote' | 'duplicate-message' | 'message-limit' | 'size-limit';
+  | 'user-excluded'
+  | 'signature'
+  | 'duplicate-quote'
+  | 'duplicate-message'
+  | 'message-limit'
+  | 'size-limit'
+  | 'quoted-elsewhere'
+  | 'shortened'
+  | 'repeated-text';
+
+/**
+ * The longest text one context message may have, in UTF-16 code units. A longer message is
+ * shortened to it, keeping its beginning: in a reply that is the newest text, and the end is
+ * usually the older mail it quotes.
+ */
+export const MAX_CONTEXT_MESSAGE_LENGTH = 40_000;
 
 export interface ContextOmission {
   readonly messageKey: string;
@@ -92,6 +113,9 @@ export type ContextNotice =
   | { readonly kind: 'user-edited'; readonly count: number }
   | { readonly kind: 'message-limited'; readonly count: number }
   | { readonly kind: 'size-limited'; readonly count: number }
+  | { readonly kind: 'already-quoted'; readonly count: number }
+  | { readonly kind: 'shortened'; readonly count: number }
+  | { readonly kind: 'repeated-text'; readonly count: number }
   | { readonly kind: 'signature-removed'; readonly count: number }
   | { readonly kind: 'duplicate-quote-removed'; readonly count: number }
   | { readonly kind: 'display-order-used' };

@@ -1,5 +1,5 @@
 import { DEFAULT_CONTEXT_SELECTION, type MessageSnapshot, type ThreadRef } from '@writehand/contracts';
-import { buildContext, type BuildContextInput, type HistoryEntry } from '@writehand/core';
+import { buildContext, describeContext, type BuildContextInput, type HistoryEntry } from '@writehand/core';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -136,7 +136,7 @@ describe('buildContext', () => {
       ],
       { activeMessageKey: 'm3' },
     );
-    const policy = { version: 1, maxMessages: 20, maxTotalLength: 90 };
+    const policy = { version: 1, maxMessages: 20, maxTotalLength: 90, maxMessageLength: 90 };
     const result = buildContext(input({ snapshot, policy }), testDependencies());
     if (!result.ok) throw new Error('unexpected error');
 
@@ -146,7 +146,7 @@ describe('buildContext', () => {
 
   it('takes the most recent history at the message count limit', () => {
     const messages = Array.from({ length: 5 }, (_, i) => message(`m${i}`, i, [body(`Mesaj ${i}`)]));
-    const policy = { version: 1, maxMessages: 2, maxTotalLength: 60_000 };
+    const policy = { version: 1, maxMessages: 2, maxTotalLength: 60_000, maxMessageLength: 40_000 };
     const result = buildContext(input({ snapshot: thread(messages), policy }), testDependencies());
     if (!result.ok) throw new Error('unexpected error');
 
@@ -154,15 +154,198 @@ describe('buildContext', () => {
     expect(result.value.omissions.filter((o) => o.reason === 'message-limit')).toHaveLength(3);
   });
 
-  it('does not silently truncate an active message that does not fit on its own', () => {
-    const snapshot = thread([message('m1', 0, [body('x'.repeat(100))])]);
-    const policy = { version: 1, maxMessages: 20, maxTotalLength: 50 };
+  it('shortens a message that does not fit on its own, keeping its beginning, and says so', () => {
+    const newest = Array.from({ length: 20 }, (_, i) => `Satır ${i} ${'x'.repeat(10)}`).join('\n');
+    const snapshot = thread([message('m1', 0, [body(newest)])]);
+    const policy = { version: 1, maxMessages: 20, maxTotalLength: 120, maxMessageLength: 100 };
     const result = buildContext(input({ snapshot, policy }), testDependencies());
+    if (!result.ok) throw new Error('unexpected error');
 
-    expect(result).toEqual({
-      ok: false,
-      error: expect.objectContaining({ code: 'CONTEXT_TOO_LARGE', field: 'context' }),
+    const [shortened] = result.value.messages;
+    expect(shortened!.text.length).toBeLessThanOrEqual(100);
+    expect(shortened!.text.startsWith('Satır 0 ')).toBe(true);
+    // Cut at a line break, and marked.
+    expect(shortened!.text).toMatch(/\n\[…\]$/u);
+    expect(newest.startsWith(shortened!.text.replace(/\n\n\[…\]$/u, ''))).toBe(true);
+    expect(result.value.omissions).toContainEqual({ messageKey: 'm1', reason: 'shortened' });
+    expect(describeContext(result.value)).toContainEqual({ kind: 'shortened', count: 1 });
+  });
+
+  it('never fails on a long conversation: the reply target is shortened and the messages that fit are taken', () => {
+    const snapshot = thread(
+      [
+        message('m1', 0, [body('Kısa ve eski mesaj, hâlâ sığıyor.')]),
+        message('m2', 1, [body('b'.repeat(200))]),
+        message('m3', 2, [body('c'.repeat(500))]),
+      ],
+      { activeMessageKey: 'm3' },
+    );
+    const policy = { version: 1, maxMessages: 20, maxTotalLength: 300, maxMessageLength: 250 };
+    const result = buildContext(input({ snapshot, policy }), testDependencies());
+    if (!result.ok) throw new Error('unexpected error');
+
+    // m2 does not fit next to the shortened reply target, but the shorter m1 still does.
+    expect(result.value.messages.map((m) => m.messageKey)).toEqual(['m1', 'm3']);
+    expect(result.value.activeMessageKey).toBe('m3');
+    expect(result.value.omissions).toEqual(
+      expect.arrayContaining([
+        { messageKey: 'm2', reason: 'size-limit' },
+        { messageKey: 'm3', reason: 'shortened' },
+      ]),
+    );
+  });
+
+  it('does not add an older message again when a newer one already quotes it in its text', () => {
+    const first = 'Merhaba,\n\nSunucu sabahtan beri yanıt vermiyor. Raporlara erişemiyoruz.';
+    const second = 'Merhaba,\n\nSorunu inceliyoruz, öğleden sonra bilgi vereceğiz.';
+    // A reply chain quoted as plain text, which no connector recognizes as a quote.
+    const chain = (own: string, ...older: string[]) =>
+      [own, ...older.map((text) => `From: Destek\nSent: Salı\n\n${text}`)].join('\n\n');
+    const snapshot = thread(
+      [
+        message('m1', 0, [body(first)]),
+        message('m2', 1, [body(chain(second, first))]),
+        message('m3', 2, [body(chain('Teşekkürler, bekliyoruz.', second, first))]),
+        message('m4', 3, [body('Tamam.')]),
+      ],
+      { activeMessageKey: 'm3' },
+    );
+    const result = buildContext(input({ snapshot }), testDependencies());
+    if (!result.ok) throw new Error('unexpected error');
+
+    // The reply target carries the chain; a newer short message is kept as it is.
+    expect(result.value.messages.map((m) => m.messageKey)).toEqual(['m3', 'm4']);
+    expect(result.value.messages[0]!.text).toContain('Sunucu sabahtan beri yanıt vermiyor.');
+    expect(result.value.omissions).toEqual(
+      expect.arrayContaining([
+        { messageKey: 'm1', reason: 'quoted-elsewhere' },
+        { messageKey: 'm2', reason: 'quoted-elsewhere' },
+      ]),
+    );
+    expect(describeContext(result.value)).toContainEqual({ kind: 'already-quoted', count: 2 });
+  });
+
+  it('does not send a message twice when a recognized quote is kept for a message that is left out', () => {
+    const first = 'Sunucu sabahtan beri yanıt vermiyor, raporlara erişemiyoruz.';
+    const second = 'Sorunu inceliyoruz, öğleden sonra bilgi vereceğiz.';
+    // Each reply quotes the previous message whole, with its own quote, as Outlook does.
+    const snapshot = thread(
+      [
+        message('m1', 0, [body(first)], { sentAt: '2026-12-09T08:00:00.000Z' }),
+        message('m2', 1, [body(second), quote(`From: Biz\n${first}`)], {
+          sentAt: '2026-12-09T09:00:00.000Z',
+        }),
+        message('m3', 2, [body('Teşekkürler.'), quote(`From: Destek\n${second}\nFrom: Biz\n${first}`)], {
+          sentAt: '2026-12-09T10:00:00.000Z',
+        }),
+      ],
+      { activeMessageKey: 'm3' },
+    );
+    const result = buildContext(input({ snapshot }), testDependencies());
+    if (!result.ok) throw new Error('unexpected error');
+
+    // Every message fits: the quotes are dropped and each message stays on its own.
+    expect(result.value.messages.map((m) => m.text)).toEqual([first, second, 'Teşekkürler.']);
+
+    // Without m2, the reply target's quote stays; m1, which it carries, is not added again.
+    const narrowed = buildContext(
+      input({ snapshot, selection: { included: [], excluded: ['m2'] } }),
+      testDependencies(),
+    );
+    if (!narrowed.ok) throw new Error('unexpected error');
+    expect(narrowed.value.messages.map((m) => m.messageKey)).toEqual(['m3']);
+    expect(narrowed.value.messages[0]!.text).toContain(first);
+    expect(narrowed.value.omissions).toContainEqual({ messageKey: 'm1', reason: 'quoted-elsewhere' });
+  });
+
+  it('sends each long paragraph once and keeps short greetings', () => {
+    const issue = 'Sunucu sabahtan beri yanıt vermiyor ve ekip raporlara erişemiyor.';
+    const disclaimer = 'Bu e-posta ve ekleri yalnızca alıcısına yöneliktir; yetkisiz kullanımı yasaktır.';
+    const snapshot = thread(
+      [
+        message('m1', 0, [body(`Merhaba,\n\n${issue}\n\n${disclaimer}`)]),
+        // A reply that repeats the issue in its own words, plus the same disclaimer.
+        message('m2', 1, [body(`Merhaba,\n\nİnceliyoruz.\n\n${issue}\n\n${disclaimer}`)]),
+      ],
+      { activeMessageKey: 'm2' },
+    );
+    const result = buildContext(input({ snapshot }), testDependencies());
+    if (!result.ok) throw new Error('unexpected error');
+
+    // The reply target keeps everything; the older message adds only a greeting that is there
+    // too, so it is left out.
+    expect(result.value.messages.map((m) => [m.messageKey, m.text])).toEqual([
+      ['m2', `Merhaba,\n\nİnceliyoruz.\n\n${issue}\n\n${disclaimer}`],
+    ]);
+    expect(result.value.omissions).toContainEqual({ messageKey: 'm1', reason: 'quoted-elsewhere' });
+
+    // A short new sentence is kept too: it is not taken for a greeting.
+    const withNews = thread(
+      [
+        message('m1', 0, [body(`Merhaba,\n\n${issue}\n\nYarın sabah ofiste olacağız.\n\n${disclaimer}`)]),
+        message('m2', 1, [body(`Merhaba,\n\nİnceliyoruz.\n\n${issue}\n\n${disclaimer}`)]),
+      ],
+      { activeMessageKey: 'm2' },
+    );
+    const partial = buildContext(input({ snapshot: withNews }), testDependencies());
+    if (!partial.ok) throw new Error('unexpected error');
+    expect(partial.value.messages[0]!.text).toBe('Merhaba,\n\nYarın sabah ofiste olacağız.');
+    expect(partial.value.omissions).toContainEqual({ messageKey: 'm1', reason: 'repeated-text' });
+    expect(describeContext(partial.value)).toContainEqual({ kind: 'repeated-text', count: 1 });
+  });
+
+  it('leaves out a notice that opens several messages, everywhere, and a repeat inside a quoted chain', () => {
+    const banner =
+      'DİKKAT: Bu e-posta kuruluş dışından geldi. Göndereni tanımıyorsanız bağlantılara tıklamayın.';
+    const snapshot = thread(
+      [
+        message('m1', 0, [body(`${banner}\n\nSunucuyu yeniden başlattık, kontrol eder misiniz?`)]),
+        message('m2', 1, [body('Kontrol ettik, raporlar hâlâ açılmıyor.')]),
+        message('m3', 2, [
+          body(`${banner}\n\nLoglara bakıyoruz.\n\nFrom: Destek\n\n${banner}\n\nEski bir not.`),
+        ]),
+      ],
+      { activeMessageKey: 'm3' },
+    );
+    const result = buildContext(input({ snapshot }), testDependencies());
+    if (!result.ok) throw new Error('unexpected error');
+
+    const texts = result.value.messages.map((m) => m.text);
+    expect(texts.join('\n')).not.toContain('DİKKAT');
+    expect(texts).toEqual([
+      'Sunucuyu yeniden başlattık, kontrol eder misiniz?',
+      'Kontrol ettik, raporlar hâlâ açılmıyor.',
+      'Loglara bakıyoruz.\n\nFrom: Destek\n\nEski bir not.',
+    ]);
+  });
+
+  it('does not take two copies of the same short message for a notice', () => {
+    const notice = 'Toplantı perşembe saat 14:00 olarak güncellendi, lütfen takviminizi kontrol edin.';
+    const snapshot = thread([message('m1', 0, [body(notice)]), message('m2', 1, [body(notice)])], {
+      activeMessageKey: 'm2',
     });
+    const result = buildContext(input({ snapshot }), testDependencies());
+    if (!result.ok) throw new Error('unexpected error');
+
+    expect(result.value.messages.map((m) => m.text)).toEqual([notice]);
+    expect(result.value.omissions).toContainEqual({ messageKey: 'm1', reason: 'quoted-elsewhere' });
+  });
+
+  it('keeps an older message whose quote was cut off when the newer one was shortened', () => {
+    const older = 'Eski mesajın tamamı burada, kırk karakterden uzun bir metin.';
+    const snapshot = thread(
+      [
+        message('m1', 0, [body(older)]),
+        message('m2', 1, [body(`${'Yeni metin. '.repeat(12)}\n\nFrom: Destek\n\n${older}`)]),
+      ],
+      { activeMessageKey: 'm2' },
+    );
+    const policy = { version: 1, maxMessages: 20, maxTotalLength: 400, maxMessageLength: 150 };
+    const result = buildContext(input({ snapshot, policy }), testDependencies());
+    if (!result.ok) throw new Error('unexpected error');
+
+    expect(result.value.messages.map((m) => m.messageKey)).toEqual(['m1', 'm2']);
+    expect(result.value.messages[0]!.text).toBe(older);
   });
 
   it('returns an error instead of narrowing when context the user explicitly added from other conversations exceeds the limit', () => {
@@ -171,7 +354,7 @@ describe('buildContext', () => {
       historyEntry(message('o1', 0, [body('a'.repeat(40))]), threadB, 'Başka konu', 0),
       historyEntry(message('o2', 0, [body('b'.repeat(40))]), threadB, 'Başka konu', 1),
     ];
-    const policy = { version: 1, maxMessages: 20, maxTotalLength: 60 };
+    const policy = { version: 1, maxMessages: 20, maxTotalLength: 60, maxMessageLength: 60 };
     const result = buildContext(
       input({ snapshot, history, policy, selection: { included: ['o1', 'o2'], excluded: [] } }),
       testDependencies(),

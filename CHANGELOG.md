@@ -4,6 +4,11 @@ All notable changes to Writehand are recorded here. The extension, the helper ap
 
 ## [Unreleased]
 
+### Fixed
+
+- **A long conversation no longer leaves the context empty:** when the message being replied to was longer than the context limit on its own (for example a support thread in which every reply quotes the whole chain), the context was reported as too long and no message was used until you removed some. Now the message being replied to is always used, shortened when needed (its end, usually the older quoted mail, is left out and marked with […]), and the other messages are added while they fit; one that does not fit no longer keeps the next ones out. Messages already quoted in a newer message of the context, even as plain text that Writehand does not recognize as a quote, are not added a second time. The context panel says what was shortened or left out.
+- **Cleaner context from long reply chains:** a long paragraph that is already in the context (an earlier message quoted again, a disclaimer, a signature block) is sent once, kept in the message being replied to first; a message with nothing new left is not added at all. Warnings that mail systems put at the top of messages, such as "CAUTION: this email originated outside the organization", are left out when several messages open with them, and Exchange Online's first contact safety tip and Proofpoint's warning tags are never read. The model is told to ignore such notices and never to add safety warnings to the email. In a 30-message support thread in which every reply quotes the whole chain, the context went from about 260,000 characters, full of repeats, to about 12,000 with every reply in it.
+
 ## [0.4.0] - 2026-12-01
 
 ### Added

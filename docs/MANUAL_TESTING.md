@@ -98,6 +98,8 @@ Open Outlook on the web (work: `outlook.office.com`, which may redirect to `outl
 - [ ] **Draft reply** opens the panel. The context lists the opened messages with sender and date; repeated quotes and recognized signatures are listed as removed and the message body is kept.
 - [ ] Open a second conversation: the panel switches to it without a warning. The current conversation is under **This conversation** and selected; the earlier one is under **Other opened emails** and not selected.
 - [ ] A conversation with collapsed messages reports their number or that it could not be determined; collapsed text is not in the context.
+- [ ] An external email showing Outlook's "You don't often get email from …" tip, or a company's "CAUTION: external sender" banner in several messages: the context's message text contains neither, and the result has no safety warning.
+- [ ] A long support conversation in which every reply quotes the whole chain: the context is never "too long". The message being replied to is in it (shortened with `[…]` when needed), older messages already quoted in it are reported as not added again, and **Draft reply** works without removing anything.
 - [ ] Editing a context message and **Restore original** work; the email itself never changes.
 - [ ] With the **Automatic** theme, the panel follows Outlook's light and dark mode.
 

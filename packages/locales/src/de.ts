@@ -150,6 +150,12 @@ export const de: ExtensionText = {
           `${count(n, 'ältere Nachricht wurde', 'ältere Nachrichten wurden')} wegen der Nachrichtengrenze ausgelassen.`,
         'size-limited': (n) =>
           `${count(n, 'ältere Nachricht wurde', 'ältere Nachrichten wurden')} wegen der Längenbegrenzung ausgelassen.`,
+        'already-quoted': (n) =>
+          `${count(n, 'ältere Nachricht ist', 'ältere Nachrichten sind')} bereits in einer neueren Nachricht zitiert und wurde${n === 1 ? '' : 'n'} nicht erneut hinzugefügt.`,
+        'repeated-text': (n) =>
+          `Wiederholter Text (zitierte Mails, Hinweise, Haftungsausschlüsse) wurde aus ${count(n, 'Nachricht', 'Nachrichten')} ausgelassen.`,
+        shortened: (n) =>
+          `${count(n, 'lange Nachricht wurde', 'lange Nachrichten wurden')} gekürzt; das Ende, meist ältere zitierte Mails, wurde ausgelassen.`,
         'signature-removed': (n) =>
           `${count(n, 'Signatur wurde', 'Signaturen wurden')} aus dem Kontext entfernt.`,
         'duplicate-quote-removed': (n) =>

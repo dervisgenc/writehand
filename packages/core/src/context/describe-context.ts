@@ -48,6 +48,9 @@ export function describeContext(context: ContextSnapshot): ContextNotice[] {
     ['user-excluded', countMessages(context, 'user-excluded')],
     ['message-limited', countMessages(context, 'message-limit')],
     ['size-limited', countMessages(context, 'size-limit')],
+    ['already-quoted', countMessages(context, 'quoted-elsewhere')],
+    ['shortened', countMessages(context, 'shortened')],
+    ['repeated-text', countMessages(context, 'repeated-text')],
     ['signature-removed', countBlocks(context, 'signature')],
     ['duplicate-quote-removed', countBlocks(context, 'duplicate-quote')],
   ];
