@@ -4,6 +4,8 @@ All notable changes to Writehand are recorded here. The extension, the helper ap
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-10
+
 ### Fixed
 
 - **A long conversation no longer leaves the context empty:** when the message being replied to was longer than the context limit on its own (for example a support thread in which every reply quotes the whole chain), the context was reported as too long and no message was used until you removed some. Now the message being replied to is always used, shortened when needed (its end, usually the older quoted mail, is left out and marked with […]), and the other messages are added while they fit; one that does not fit no longer keeps the next ones out. Messages already quoted in a newer message of the context, even as plain text that Writehand does not recognize as a quote, are not added a second time. The context panel says what was shortened or left out.
