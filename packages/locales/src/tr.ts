@@ -133,6 +133,12 @@ export const tr: ExtensionText = {
         'user-edited': (n) => `${plural(n, 'mesajın')} metnini düzenlediniz.`,
         'message-limited': (n) => `Mesaj sınırı nedeniyle ${plural(n, 'eski mesaj')} dahil edilmedi.`,
         'size-limited': (n) => `Uzunluk sınırı nedeniyle ${plural(n, 'eski mesaj')} dahil edilmedi.`,
+        'already-quoted': (n) =>
+          `${plural(n, 'eski mesaj')} daha yeni bir mesajda zaten alıntılandığı için yeniden eklenmedi.`,
+        'repeated-text': (n) =>
+          `${plural(n, 'mesajdaki')} tekrar eden metin (alıntılanan e-postalar, uyarılar, yasal notlar) dahil edilmedi.`,
+        shortened: (n) =>
+          `${plural(n, 'uzun mesaj')} sığması için kısaltıldı; sonu (genellikle alıntılanan eski e-postalar) dahil edilmedi.`,
         'signature-removed': (n) => `${plural(n, 'imza')} bağlamdan çıkarıldı.`,
         'duplicate-quote-removed': (n) => `${plural(n, 'tekrar eden alıntı')} bağlamdan çıkarıldı.`,
       },

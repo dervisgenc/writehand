@@ -21,9 +21,15 @@ import type { Clock, IdGenerator } from '../dependencies';
 import { deepFreeze } from '../immutability';
 import { DEFAULT_CONTEXT_POLICY, type ContextPolicy } from './context-policy';
 import { isRelatedEntry, type HistoryEntry } from './message-history';
-import { normalizeContextText } from './normalize-text';
+import { normalizeContextText, toComparisonLines } from './normalize-text';
 import { orderMessages } from './order-messages';
 import { isDuplicateQuote, quotableLineSequences } from './remove-duplicate-quotes';
+import {
+  paragraphKeys,
+  rememberParagraphs,
+  sharedOpenings,
+  withoutRepeatedParagraphs,
+} from './repeated-text';
 
 export interface BuildContextInput {
   /** The conversation the session is bound to. If the snapshot belongs to another scope, the action stops. */
@@ -66,6 +72,10 @@ interface Candidate {
 interface RenderOptions {
   readonly reincluded: ReadonlySet<string>;
   readonly edits: ReadonlyMap<string, string>;
+  /** A longer message keeps its beginning and is marked as shortened. */
+  readonly maxMessageLength: number;
+  /** Notices mail systems put at the top of messages (`sharedOpenings`); left out everywhere. */
+  readonly notices: ReadonlySet<string>;
 }
 
 interface RenderedSet {
@@ -74,14 +84,42 @@ interface RenderedSet {
   readonly totalLength: number;
 }
 
+/** Marks the end of a message that was shortened; the same in every language. */
+const SHORTENED_MARK = '[…]';
+/** A cut is moved back to a line break when one is this close to the limit. */
+const LINE_BREAK_REACH = 0.2;
+
+/** The beginning of `text` up to `length`, ending at a line break when one is near. */
+function cutAt(text: string, length: number): string {
+  if (text.length <= length) return text;
+  const cut = text.slice(0, length);
+  const lineBreak = cut.lastIndexOf('\n');
+  return (lineBreak >= length * (1 - LINE_BREAK_REACH) ? cut.slice(0, lineBreak) : cut).trimEnd();
+}
+
+/**
+ * A message's text from its blocks, at most `maxLength` long with the mark. A longer text keeps
+ * its beginning, which in a reply is the newest text; the end is usually older quoted mail.
+ */
+function joinBlocks(blocks: readonly string[], maxLength: number): { text: string; shortened: boolean } {
+  const text = blocks.join(BLOCK_SEPARATOR);
+  if (text.length <= maxLength) {
+    return { text, shortened: false };
+  }
+  const kept = cutAt(text, maxLength - BLOCK_SEPARATOR.length - SHORTENED_MARK.length);
+  return { text: [kept, SHORTENED_MARK].filter(Boolean).join(BLOCK_SEPARATOR), shortened: true };
+}
+
 function blockKey(messageKey: string, blockIndex: number): string {
   return `${messageKey}\u0000${blockIndex}`;
 }
 
 /**
- * Turns the selected set of messages into context text. Duplicate quotes are judged
- * against the other messages in the set, so the quote of a message left out is not
- * dropped as "already in context". Text the user edited is taken as is (normalized).
+ * Turns the selected set of messages into context text, in the given order of importance.
+ * Duplicate quotes are judged against the other messages in the set, so the quote of a message
+ * left out is not dropped as "already in context". A long paragraph is kept only where it first
+ * appears, so a reply chain's repeated text and a notice repeated in every message are sent once
+ * at most. Text the user edited is taken as is (normalized).
  */
 function renderMessages(candidates: readonly Candidate[], options: RenderOptions): RenderedSet {
   const sequencesByMessage = new Map(
@@ -89,18 +127,19 @@ function renderMessages(candidates: readonly Candidate[], options: RenderOptions
   );
   const rendered: ContextMessage[] = [];
   const omissions: ContextOmission[] = [];
+  /** Long paragraphs already in the context; candidates come in order of importance. */
+  const seen = new Set<string>();
   let totalLength = 0;
 
   for (const { message, subject, conversation } of candidates) {
     const edited = options.edits.get(message.messageKey);
-    let text: string;
+    const kept: string[] = [];
     if (edited !== undefined) {
-      text = normalizeContextText(edited).trim();
+      kept.push(normalizeContextText(edited).trim());
     } else {
       const otherSequences = candidates
         .filter(({ message: other }) => other.messageKey !== message.messageKey)
         .flatMap(({ message: other }) => sequencesByMessage.get(other.messageKey) ?? []);
-      const kept: string[] = [];
       message.blocks.forEach((block, blockIndex) => {
         const isReincluded = options.reincluded.has(blockKey(message.messageKey, blockIndex));
         if (!isReincluded && block.certainty === 'certain') {
@@ -118,9 +157,27 @@ function renderMessages(candidates: readonly Candidate[], options: RenderOptions
           kept.push(blockText);
         }
       });
-      text = kept.join(BLOCK_SEPARATOR);
     }
 
+    // Repeats within the message count too; only what remains after shortening counts as seen,
+    // so a paragraph cut off with a message's end is still taken from another message.
+    const seenHere = new Set(seen);
+    let repeated = 0;
+    const unique = kept
+      .map((blockText) => {
+        const result = withoutRepeatedParagraphs(blockText, seenHere, options.notices, edited !== undefined);
+        repeated += result.removed;
+        return result.text;
+      })
+      .filter((blockText) => blockText !== '');
+    if (repeated > 0) {
+      omissions.push({ messageKey: message.messageKey, reason: 'repeated-text' });
+    }
+    const { text, shortened } = joinBlocks(unique, options.maxMessageLength);
+    if (shortened) {
+      omissions.push({ messageKey: message.messageKey, reason: 'shortened' });
+    }
+    rememberParagraphs(text, seen);
     totalLength += text.length;
     rendered.push({
       messageKey: message.messageKey,
@@ -217,10 +274,58 @@ function tooLarge(details: Record<string, number>): AppError {
   return appError('CONTEXT_TOO_LARGE', { field: 'context', details });
 }
 
+/** Only a message with at least this much text is checked for being quoted elsewhere. */
+const MIN_QUOTED_LENGTH = 40;
+
+function containsSequence(lines: readonly string[], sequence: readonly string[]): boolean {
+  for (let start = 0; start + sequence.length <= lines.length; start += 1) {
+    if (sequence.every((line, offset) => lines[start + offset] === line)) return true;
+  }
+  return false;
+}
+
 /**
- * Applies the selection and enforces the limits. Messages the user explicitly added from
- * other conversations are never silently trimmed (an error is returned if they do not fit).
- * Default messages are taken by proximity to the active message, up to the limit.
+ * Would the message's text be in the context twice? `rendered` is the context with it: in a reply
+ * chain each message quotes the ones before it, and a quote is dropped only when every message it
+ * quotes is in the context, so the newest messages often carry the older ones. A message the user
+ * edited, and a very short one, are never judged so.
+ */
+function isQuotedElsewhere(candidate: Candidate, rendered: RenderedSet, options: RenderOptions): boolean {
+  const key = candidate.message.messageKey;
+  if (options.edits.has(key)) return false;
+  // Everything it says is already there, paragraph by paragraph: what is left after its repeated
+  // paragraphs went (a greeting, a quote's From/Sent lines) is in another message too. A short
+  // new sentence is in no other message, so it keeps the message.
+  const text = rendered.messages.find((message) => message.messageKey === key)?.text ?? '';
+  if (text === '') return true;
+  const hadRepeats = rendered.omissions.some(
+    (omission) => omission.messageKey === key && omission.reason === 'repeated-text',
+  );
+  if (hadRepeats) {
+    const elsewhere = new Set(
+      rendered.messages
+        .filter((other) => other.messageKey !== key)
+        .flatMap((other) => paragraphKeys(other.text)),
+    );
+    if (paragraphKeys(text).every((paragraph) => elsewhere.has(paragraph))) return true;
+  }
+  const sequences = quotableLineSequences(candidate.message).filter(
+    (sequence) => sequence.join('\n').length >= MIN_QUOTED_LENGTH,
+  );
+  return rendered.messages.some(
+    (other) =>
+      other.messageKey !== key &&
+      sequences.some((sequence) => containsSequence(toComparisonLines(other.text), sequence)),
+  );
+}
+
+/**
+ * Applies the selection and fits it into the limits without asking the user to trim it. The
+ * message being replied to (or the latest one) always comes first, shortened if it is too long.
+ * Messages the user explicitly added from other conversations follow; they are never left out
+ * silently (an error is returned if they do not fit). Then the conversation's other messages
+ * are taken by proximity to the active message: one whose text would then be in the context twice
+ * is not added, and one that does not fit is left out while the next ones are still tried.
  */
 function selectCandidates(
   ordered: readonly Candidate[],
@@ -250,33 +355,32 @@ function selectCandidates(
     return err(appError('CONTEXT_REQUIRED', { field: 'context' }));
   }
   const { policy } = input;
-  if (explicit.length > policy.maxMessages) {
+  const [first, ...rest] = rankByProximity(defaults, input.activeMessageKey);
+  const included = [...(first === undefined ? [] : [first]), ...explicit];
+  if (included.length > policy.maxMessages) {
     return err(tooLarge({ limit: policy.maxMessages, count: explicit.length }));
   }
-  const explicitLength = renderMessages(explicit, options).totalLength;
-  if (explicitLength > policy.maxTotalLength) {
-    return err(tooLarge({ limit: policy.maxTotalLength, length: explicitLength }));
+  const requiredLength = renderMessages(included, options).totalLength;
+  if (requiredLength > policy.maxTotalLength) {
+    return err(tooLarge({ limit: policy.maxTotalLength, length: requiredLength }));
   }
 
-  const included = [...explicit];
-  const ranked = rankByProximity(defaults, input.activeMessageKey);
-  for (const [index, candidate] of ranked.entries()) {
+  for (const [index, candidate] of rest.entries()) {
+    const key = candidate.message.messageKey;
     if (included.length >= policy.maxMessages) {
-      for (const rest of ranked.slice(index)) {
-        omissions.push({ messageKey: rest.message.messageKey, reason: 'message-limit' });
+      for (const left of rest.slice(index)) {
+        omissions.push({ messageKey: left.message.messageKey, reason: 'message-limit' });
       }
       break;
     }
-    const { totalLength } = renderMessages([...included, candidate], options);
-    if (totalLength > policy.maxTotalLength) {
-      if (included.length === 0) {
-        // The active message alone does not fit: never truncate it silently.
-        return err(tooLarge({ limit: policy.maxTotalLength, length: totalLength }));
-      }
-      for (const rest of ranked.slice(index)) {
-        omissions.push({ messageKey: rest.message.messageKey, reason: 'size-limit' });
-      }
-      break;
+    const withCandidate = renderMessages([...included, candidate], options);
+    if (isQuotedElsewhere(candidate, withCandidate, options)) {
+      omissions.push({ messageKey: key, reason: 'quoted-elsewhere' });
+      continue;
+    }
+    if (withCandidate.totalLength > policy.maxTotalLength) {
+      omissions.push({ messageKey: key, reason: 'size-limit' });
+      continue;
     }
     included.push(candidate);
   }
@@ -310,6 +414,8 @@ export function buildContext(
   const options: RenderOptions = {
     reincluded: new Set(input.includedBlocks.map((block) => blockKey(block.messageKey, block.blockIndex))),
     edits: new Map((input.edits ?? []).map((edit) => [edit.messageKey, edit.text])),
+    maxMessageLength: Math.min(policy.maxMessageLength, policy.maxTotalLength),
+    notices: sharedOpenings(candidates.map(({ message }) => message)),
   };
   const selection = selectCandidates(
     orderCandidates(candidates).ordered,
@@ -320,8 +426,12 @@ export function buildContext(
     return selection;
   }
 
+  // Rendered in the order of importance the selection used, so each text is kept where it was
+  // judged; listed in date order.
+  const rendered = renderMessages(selection.value.included, options);
   const { ordered, ordering } = orderCandidates(selection.value.included);
-  const rendered = renderMessages(ordered, options);
+  const byKey = new Map(rendered.messages.map((message) => [message.messageKey, message]));
+  const messages = ordered.flatMap(({ message }) => byKey.get(message.messageKey) ?? []);
   const includedKeys = new Set(ordered.map(({ message }) => message.messageKey));
 
   return ok(
@@ -332,7 +442,7 @@ export function buildContext(
       activeMessageKey:
         activeMessageKey !== null && includedKeys.has(activeMessageKey) ? activeMessageKey : null,
       ordering,
-      messages: rendered.messages,
+      messages,
       coverage: { ...snapshot.coverage, reasons: [...snapshot.coverage.reasons] },
       omissions: [...duplicateOmissions, ...selection.value.omissions, ...rendered.omissions],
       policyVersion: policy.version,

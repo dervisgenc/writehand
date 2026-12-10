@@ -44,16 +44,45 @@ export const WORD_MAIL_QUOTE_START_SELECTORS: readonly string[] = [
 
 export const WORD_MAIL_SIGNATURE_SELECTORS: readonly string[] = ['a[name="_MailAutoSig"]'];
 
+/**
+ * Notices mail systems insert into the email HTML, which are not part of what the sender wrote.
+ * They are recognized by markers that do not depend on the notice's language:
+ * - Exchange Online's first contact safety tip ("You don't often get email from …"): a table at
+ *   the top of the body with a link to Microsoft's page about it;
+ * - Proofpoint's email warning tags (external sender, possible phishing): an element whose id
+ *   starts with `pfptBanner` (Outlook prefixes it with `x_`).
+ * Candidates from the published markup of these systems; not yet checked on a real mailbox.
+ */
+const NOTICE_LINK = 'a[href*="aka.ms/LearnAboutSenderIdentification" i]';
+const NOTICE_ELEMENT = '[id*="pfptBanner"]';
+/** A notice is short; a longer element holding a marker is the email itself and stays. */
+const MAX_NOTICE_LENGTH = 1_000;
+
+/** Is the element a notice a mail system inserted (see above)? Its text is left out. */
+export function isMailNotice(element: Element): boolean {
+  const isMarked =
+    element.matches(NOTICE_ELEMENT) ||
+    (element.tagName === 'TABLE' &&
+      Array.from(element.querySelectorAll(NOTICE_LINK)).some((link) => link.closest('table') === element));
+  return isMarked && (element.textContent ?? '').length <= MAX_NOTICE_LENGTH;
+}
+
 export interface MailMarkup {
   readonly quoteStart: readonly string[];
   readonly signature: readonly string[];
 }
 
-/** Classifies an element of email HTML by the markers above: quote start, signature or neither. */
+/**
+ * Classifies an element of email HTML by the markers above: a notice to leave out, quote start,
+ * signature or neither.
+ */
 export function createMailMarkupClassifier(markup: MailMarkup): (element: Element) => ElementRole {
   const quoteStart = markup.quoteStart.join(', ');
   const signature = markup.signature.join(', ');
   return (element) => {
+    if (isMailNotice(element)) {
+      return 'exclude';
+    }
     if (quoteStart !== '' && element.matches(quoteStart)) {
       return 'quote-start';
     }

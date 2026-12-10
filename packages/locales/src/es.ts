@@ -148,6 +148,12 @@ export const es: ExtensionText = {
           `${count(n, 'mensaje anterior omitido', 'mensajes anteriores omitidos')} por el límite de mensajes.`,
         'size-limited': (n) =>
           `${count(n, 'mensaje anterior omitido', 'mensajes anteriores omitidos')} por el límite de longitud.`,
+        'already-quoted': (n) =>
+          `${count(n, 'mensaje anterior no añadido de nuevo', 'mensajes anteriores no añadidos de nuevo')}: ya está${n === 1 ? '' : 'n'} citado${n === 1 ? '' : 's'} en un mensaje más reciente.`,
+        'repeated-text': (n) =>
+          `Se omitió el texto repetido (correos citados, avisos, descargos) de ${count(n, 'mensaje', 'mensajes')}.`,
+        shortened: (n) =>
+          `${count(n, 'mensaje largo acortado', 'mensajes largos acortados')}; se omitió el final, normalmente correos anteriores citados.`,
         'signature-removed': (n) => `${count(n, 'firma quitada', 'firmas quitadas')} del contexto.`,
         'duplicate-quote-removed': (n) =>
           `${count(n, 'cita repetida quitada', 'citas repetidas quitadas')} del contexto.`,

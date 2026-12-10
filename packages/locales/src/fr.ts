@@ -148,6 +148,12 @@ export const fr: ExtensionText = {
           `${count(n, 'message plus ancien a été omis', 'messages plus anciens ont été omis')} en raison de la limite de messages.`,
         'size-limited': (n) =>
           `${count(n, 'message plus ancien a été omis', 'messages plus anciens ont été omis')} en raison de la limite de longueur.`,
+        'already-quoted': (n) =>
+          `${count(n, 'message plus ancien, déjà cité dans un message plus récent, n’a pas été ajouté', 'messages plus anciens, déjà cités dans un message plus récent, n’ont pas été ajoutés')} une seconde fois.`,
+        'repeated-text': (n) =>
+          `Le texte répété (e-mails cités, avertissements, mentions légales) a été omis de ${count(n, 'message', 'messages')}.`,
+        shortened: (n) =>
+          `${count(n, 'long message a été raccourci', 'longs messages ont été raccourcis')} ; la fin, souvent d’anciens e-mails cités, a été omise.`,
         'signature-removed': (n) =>
           `${count(n, 'signature a été retirée', 'signatures ont été retirées')} du contexte.`,
         'duplicate-quote-removed': (n) =>

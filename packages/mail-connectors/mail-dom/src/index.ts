@@ -21,6 +21,7 @@ export { captureReceivedSelection } from './selection/capture-received-selection
 export type { ReceivedSelectionSources } from './selection/capture-received-selection';
 export {
   createMailMarkupClassifier,
+  isMailNotice,
   MAIL_QUOTE_START_SELECTORS,
   MAIL_SIGNATURE_SELECTORS,
   WORD_MAIL_QUOTE_START_SELECTORS,
